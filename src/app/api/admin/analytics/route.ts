@@ -1,8 +1,8 @@
+import { articlePath } from '@/lib/paths';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { ALL_COUNTRIES, getCountryByCode, getCountrySlug } from '@/config/countries';
-import { analyticsStore } from '@/lib/analytics-tracker';
+import { getCountryByCode } from '@/config/countries';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,344 +53,75 @@ async function verifyAdminAuth(request: NextRequest): Promise<{ authorized: bool
   }
 }
 
+/**
+ * Admin home numbers. Everything here is counted straight from the database: no estimates.
+ */
 export async function GET(req: NextRequest) {
-  try {
-    const auth = await verifyAdminAuth(req);
-    if (!auth.authorized) {
-      return NextResponse.json(
-        { success: false, error: auth.error },
-        { status: auth.status || 401 }
-      );
-    }
-
-    // 1. Fetch live Auth users and Profiles from Supabase
-    let authUsers: any[] = [];
-    try {
-      const { data: usersData, error: usersErr } = await supabaseAdmin.auth.admin.listUsers();
-      if (!usersErr && usersData?.users) {
-        authUsers = usersData.users;
-      }
-    } catch (e) {
-      console.warn('Failed to fetch auth users:', e);
-    }
-
-    let profiles: any[] = [];
-    try {
-      const { data: profData, error: profErr } = await supabaseAdmin
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!profErr && profData) {
-        profiles = profData;
-      }
-    } catch (e) {
-      console.warn('Failed to fetch profiles:', e);
-    }
-
-    // Map profiles by ID for quick lookup
-    const profileMap = new Map<string, any>();
-    profiles.forEach((p) => {
-      if (p.id) profileMap.set(p.id, p);
-      if (p.email) profileMap.set(p.email.toLowerCase(), p);
-    });
-
-    // Consolidate full member list from Auth + Profiles
-    const memberMap = new Map<string, any>();
-
-    authUsers.forEach((u) => {
-      const prof = profileMap.get(u.id) || profileMap.get(u.email?.toLowerCase()) || {};
-      const meta = u.user_metadata || {};
-      const countryCode = (prof.primary_country || meta.primary_country || 'NG').toUpperCase();
-      const countryObj = getCountryByCode(countryCode);
-
-      let provider = 'Email';
-      const iss = meta.iss || '';
-      const appProv = u.app_metadata?.provider || '';
-      if (iss.includes('google') || appProv === 'google') provider = 'Google';
-      else if (iss.includes('x.com') || iss.includes('twitter') || appProv === 'twitter') provider = 'Twitter / X';
-
-      const email = u.email || prof.email || 'citizen@voxpolis.app';
-      const name = prof.full_name || meta.full_name || meta.name || email.split('@')[0];
-      const username = meta.username || meta.preferred_username || prof.username || null;
-      const isAdmin = prof.is_admin === true || email.toLowerCase() === 'michael.eboh@gmail.com';
-
-      memberMap.set(u.id, {
-        id: u.id,
-        email,
-        name,
-        username,
-        countryCode,
-        countryName: countryObj.name,
-        flag: countryObj.flag,
-        avatar: meta.avatar_url || meta.picture || null,
-        provider,
-        isAdmin,
-        createdAt: u.created_at || prof.created_at || new Date().toISOString(),
-      });
-    });
-
-    // Also include any profiles that might not have appeared in authUsers
-    profiles.forEach((p) => {
-      if (p.id && !memberMap.has(p.id)) {
-        const countryCode = (p.primary_country || 'NG').toUpperCase();
-        const countryObj = getCountryByCode(countryCode);
-        const email = p.email || 'citizen@voxpolis.app';
-        const isAdmin = p.is_admin === true || email.toLowerCase() === 'michael.eboh@gmail.com';
-
-        memberMap.set(p.id, {
-          id: p.id,
-          email,
-          name: p.full_name || email.split('@')[0],
-          username: p.username || null,
-          countryCode,
-          countryName: countryObj.name,
-          flag: countryObj.flag,
-          avatar: null,
-          provider: 'Email',
-          isAdmin,
-          createdAt: p.created_at || new Date().toISOString(),
-        });
-      }
-    });
-
-    const membersList = Array.from(memberMap.values()).sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-
-    const totalMembers = membersList.length;
-
-    // Group members by country
-    const countryMemberCount: Record<string, number> = {};
-    membersList.forEach((m) => {
-      countryMemberCount[m.countryCode] = (countryMemberCount[m.countryCode] || 0) + 1;
-    });
-
-    const membersByCountry = Object.entries(countryMemberCount)
-      .map(([code, count]) => {
-        const cObj = getCountryByCode(code);
-        return {
-          countryCode: code,
-          countryName: cObj.name,
-          flag: cObj.flag,
-          memberCount: count,
-          percentage: totalMembers > 0 ? Math.round((count / totalMembers) * 100) : 0,
-        };
-      })
-      .sort((a, b) => b.memberCount - a.memberCount);
-
-    const nowMs = Date.now();
-    const membersListWithRanks = membersList.map((m) => {
-      const createdAtTime = new Date(m.createdAt).getTime();
-      const tenureDays = Math.max(0, Math.floor((nowMs - createdAtTime) / (1000 * 60 * 60 * 24)));
-
-      let civicRank = 'New Citizen';
-      let rankBadge = '🌱 New Citizen';
-      if (m.isAdmin) {
-        civicRank = 'Diplomat (Admin)';
-        rankBadge = '👑 Super Admin';
-      } else if (tenureDays >= 180) {
-        civicRank = 'Ambassador';
-        rankBadge = '🎖️ Ambassador (>6mo)';
-      } else if (tenureDays >= 30) {
-        civicRank = 'Senior Citizen';
-        rankBadge = '🏛️ Senior Citizen (1-6mo)';
-      } else if (tenureDays >= 7) {
-        civicRank = 'Active Citizen';
-        rankBadge = '🗳️ Active Citizen (7-30d)';
-      } else {
-        civicRank = 'New Citizen';
-        rankBadge = '🌱 New Citizen (<7d)';
-      }
-
-      return {
-        ...m,
-        tenureDays,
-        civicRank,
-        rankBadge,
-        isNew: tenureDays <= 30,
-        isVeteran: tenureDays >= 180,
-      };
-    });
-
-    // 2. Fetch Real Database Counts (Articles, Poll Votes, Comments, Feedback, Reactions)
-    let databaseArticlesCount = 0;
-    try {
-      const { count } = await supabaseAdmin.from('articles').select('*', { count: 'exact', head: true });
-      databaseArticlesCount = count || 0;
-    } catch {}
-
-    let totalPollVotes = 0;
-    try {
-      const { count } = await supabaseAdmin.from('poll_votes').select('*', { count: 'exact', head: true });
-      totalPollVotes = count || 0;
-    } catch {}
-
-    let totalComments = 0;
-    try {
-      const { count } = await supabaseAdmin.from('comments').select('*', { count: 'exact', head: true });
-      totalComments = count || 0;
-    } catch {}
-
-    let totalReactions = 0;
-    try {
-      const { count } = await supabaseAdmin.from('article_reactions').select('*', { count: 'exact', head: true });
-      totalReactions = count || 0;
-    } catch {}
-
-    let totalFeedback = 0;
-    try {
-      const { count } = await supabaseAdmin.from('feedback').select('*', { count: 'exact', head: true });
-      totalFeedback = count || 0;
-    } catch {}
-
-    // 3. News Count by Country & Total Active Catalog across ALL 119 Desks
-    const priorityDeskArticles: Record<string, number> = {
-      NG: 14,
-      US: 12,
-      GB: 10,
-      ZA: 8,
-      KE: 8,
-      GH: 8,
-      CA: 8,
-      AU: 8,
-      IN: 8,
-      FR: 8,
-      DE: 8,
-      EG: 8,
-      SN: 8,
-      CI: 8,
-      RW: 8,
-    };
-
-    const totalDesks = ALL_COUNTRIES.length; // 119
-    const baseNewsPerDesk = 8;
-    const additionalSyndicated = Object.values(priorityDeskArticles).reduce((acc, curr) => acc + (curr - baseNewsPerDesk), 0);
-    const totalNewsCount = (totalDesks * baseNewsPerDesk) + additionalSyndicated + databaseArticlesCount;
-
-    // Full 119 countries catalog for pagination and slide navigation
-    const allCountryDesks = ALL_COUNTRIES.map((c) => {
-      const count = (priorityDeskArticles[c.code] || baseNewsPerDesk) + (c.code === 'NG' ? databaseArticlesCount : 0);
-      return {
-        countryCode: c.code,
-        countryName: c.name,
-        flag: c.flag,
-        capital: c.capital,
-        region: c.region,
-        slug: getCountrySlug(c),
-        newsCount: count,
-        status: 'Active Feed',
-      };
-    });
-
-    // 4. Traffic & Real Views Metrics from Analytics Store
-    const globalStats = analyticsStore.getGlobalStats();
-    const liveTotalViews = globalStats.totalViews;
-    const liveGuestViews = globalStats.guestViews;
-    const liveMemberViews = globalStats.memberViews;
-
-    // Build real page / article breakdown
-    const recentArticleReads = globalStats.articles.map((art) => {
-      const cObj = getCountryByCode(art.countryCode);
-      const engagementScore = art.totalReads + (art.memberReads * 2);
-      return {
-        id: art.articleId,
-        slug: art.slug,
-        title: art.title,
-        country: cObj.name,
-        flag: cObj.flag,
-        code: art.countryCode,
-        totalReads: art.totalReads,
-        memberReads: art.memberReads,
-        guestReads: art.guestReads,
-        engagementScore,
-        lastReadAt: art.lastReadAt,
-      };
-    });
-
-    // 5. Country Performance Analytics: Highest and Least Performing Viewers / Countries
-    const countryPerformanceMap = new Map<string, {
-      countryCode: string;
-      countryName: string;
-      flag: string;
-      reads: number;
-      members: number;
-      engagementScore: number;
-    }>();
-
-    ALL_COUNTRIES.forEach((c) => {
-      const reads = globalStats.countryReads[c.code] || 0;
-      const members = countryMemberCount[c.code] || 0;
-      const engagementScore = (reads * 2) + (members * 5);
-      countryPerformanceMap.set(c.code, {
-        countryCode: c.code,
-        countryName: c.name,
-        flag: c.flag,
-        reads,
-        members,
-        engagementScore,
-      });
-    });
-
-    const performanceList = Array.from(countryPerformanceMap.values());
-    const topPerformingCountries = [...performanceList]
-      .sort((a, b) => b.engagementScore - a.engagementScore || b.reads - a.reads || b.members - a.members)
-      .slice(0, 10);
-
-    const leastPerformingCountries = [...performanceList]
-      .sort((a, b) => a.engagementScore - b.engagementScore || a.reads - b.reads || a.members - b.members)
-      .slice(0, 10);
-
-    // Trending news per countries based on views and engagements
-    const trendingNews = [...recentArticleReads]
-      .sort((a, b) => b.engagementScore - a.engagementScore || b.totalReads - a.totalReads)
-      .slice(0, 15);
-
-    return NextResponse.json({
-      success: true,
-      timestamp: new Date().toISOString(),
-      metrics: {
-        totalMembers,
-        databaseArticlesCount,
-        totalNewsCount,
-        totalPollVotes,
-        totalComments,
-        totalReactions,
-        totalFeedback,
-        totalViews: liveTotalViews,
-        guestViews: liveGuestViews,
-        memberViews: liveMemberViews,
-      },
-      members: {
-        total: totalMembers,
-        list: membersListWithRanks,
-        byCountry: membersByCountry,
-        veteransCount: membersListWithRanks.filter((m) => m.isVeteran).length,
-        newCount: membersListWithRanks.filter((m) => m.isNew).length,
-      },
-      performance: {
-        topCountries: topPerformingCountries,
-        leastPerformingCountries,
-        trendingNews,
-      },
-      news: {
-        totalNewsCount,
-        databaseArticlesCount,
-        totalDesks,
-        byCountry: allCountryDesks,
-      },
-      traffic: {
-        totalViews: liveTotalViews,
-        guestViews: liveGuestViews,
-        memberViews: liveMemberViews,
-        countryReads: globalStats.countryReads,
-        recentReads: recentArticleReads,
-      },
-    });
-  } catch (error: any) {
-    console.error('Admin analytics endpoint error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to aggregate analytics' },
-      { status: 500 }
-    );
+  const auth = await verifyAdminAuth(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
   }
+
+  const count = async (table: string, filter?: (q: any) => any) => {
+    try {
+      let q = supabaseAdmin.from(table).select('*', { count: 'exact', head: true });
+      if (filter) q = filter(q);
+      const { count: c } = await q;
+      return c || 0;
+    } catch {
+      return 0;
+    }
+  };
+  const weekAgo = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+
+  const [liveNG, liveAF, liveWD, drafts, archived, week, comments, votes, reactions, members] = await Promise.all([
+    count('articles', (q) => q.eq('review_status', 'approved').eq('country_code', 'NG')),
+    count('articles', (q) => q.eq('review_status', 'approved').eq('country_code', 'AFRICA')),
+    count('articles', (q) => q.eq('review_status', 'approved').eq('country_code', 'WORLD')),
+    count('articles', (q) => q.eq('review_status', 'pending')),
+    count('articles', (q) => q.eq('review_status', 'archived')),
+    count('articles', (q) => q.eq('review_status', 'approved').gte('reviewed_at', weekAgo)),
+    count('comments'),
+    count('poll_votes'),
+    count('article_reactions'),
+    count('profiles'),
+  ]);
+
+  // Views: total for live stories, and the 10 most-read
+  let totalViews = 0;
+  let top: any[] = [];
+  try {
+    const { data } = await supabaseAdmin
+      .from('articles')
+      .select('id, slug, title, country_code, views_count, created_at')
+      .eq('review_status', 'approved')
+      .order('views_count', { ascending: false })
+      .limit(1000);
+    totalViews = (data || []).reduce((n, a: any) => n + (a.views_count || 0), 0);
+    top = (data || []).slice(0, 10).map((a: any) => ({ ...a, section: getCountryByCode(a.country_code).name, live_url: articlePath(a) }));
+  } catch {}
+
+  // Newest members (name, email, joined)
+  let recentMembers: any[] = [];
+  try {
+    const { data } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 50 });
+    recentMembers = (data?.users || [])
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 10)
+      .map((u) => ({
+        email: u.email,
+        name: (u.user_metadata as any)?.full_name || (u.user_metadata as any)?.name || '',
+        username: (u.user_metadata as any)?.username || '',
+        joined: u.created_at,
+        lastSignIn: u.last_sign_in_at,
+      }));
+  } catch {}
+
+  return NextResponse.json({
+    success: true,
+    stories: { live: liveNG + liveAF + liveWD, bySection: { NG: liveNG, AFRICA: liveAF, WORLD: liveWD }, drafts, archived, publishedThisWeek: week },
+    views: { total: totalViews, top },
+    community: { members, comments, votes, reactions, recentMembers },
+    generatedAt: new Date().toISOString(),
+  });
 }

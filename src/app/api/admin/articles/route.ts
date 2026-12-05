@@ -118,46 +118,4 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await verifyAdminAuth(request);
-    if (!auth.authorized) {
-      return NextResponse.json(
-        { success: false, error: auth.error },
-        { status: auth.status || 401 }
-      );
-    }
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    const slug = searchParams.get('slug');
-
-    if (!id && !slug) {
-      return NextResponse.json(
-        { success: false, error: 'id or slug is required to delete an article' },
-        { status: 400 }
-      );
-    }
-
-    let query = supabaseAdmin.from('articles').delete();
-    if (id) {
-      query = query.eq('id', id);
-    } else if (slug) {
-      query = query.eq('slug', slug);
-    }
-
-    const { error } = await query;
-    if (error) {
-      return NextResponse.json({ success: false, error: 'Failed to delete article' }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: 'Article successfully removed from database',
-    });
-  } catch {
-    return NextResponse.json(
-      { success: false, error: 'Failed to delete article' },
-      { status: 500 }
-    );
-  }
-}
+// Permanent delete removed on purpose: use Archive in the Newsroom (link keeps working, nothing breaks).

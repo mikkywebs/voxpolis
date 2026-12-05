@@ -5,6 +5,7 @@ import SiteLogo from '@/components/branding/SiteLogo';
 import { ALL_COUNTRIES, getCountryByCode } from '@/config/countries';
 import { createClient } from '@/lib/supabase/client';
 import {
+  RefreshCw,
   Shield,
   FileText,
   BarChart3,
@@ -300,8 +301,7 @@ export default function AdminDashboardPage() {
     // Real-time polling every 20 seconds
     const interval = setInterval(() => {
       fetchLiveAnalytics();
-      fetchPublishedArticles();
-    }, 20000);
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -730,7 +730,7 @@ export default function AdminDashboardPage() {
             <SiteLogo variant="full" className="h-8 w-auto hover:opacity-90 transition" />
           </Link>
           <span className="flex items-center gap-1 text-xs font-bold text-amber-400 bg-amber-950/40 border border-amber-800/60 px-3 py-1 rounded-full">
-            <Shield className="w-3.5 h-3.5" /> Executive Admin Portal
+            <Shield className="w-3.5 h-3.5" /> Admin
           </span>
         </div>
         <div className="flex items-center gap-4">
@@ -740,7 +740,7 @@ export default function AdminDashboardPage() {
           <Link href="/admin/review" className="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg">
             Newsroom drafts
           </Link>
-          <Link href="/news" className="text-xs font-semibold text-blue-400 hover:text-blue-300">
+          <Link href="/" className="text-xs font-semibold text-blue-400 hover:text-blue-300">
             View Live News →
           </Link>
         </div>
@@ -759,7 +759,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>Country & Audience Analytics</span>
+            <span>Overview</span>
           </button>
 
           <button
@@ -771,20 +771,9 @@ export default function AdminDashboardPage() {
             }`}
           >
             <Send className="w-4 h-4" />
-            <span>Write Your Own Story</span>
+            <span>Write a story</span>
           </button>
 
-          <button
-            onClick={() => setActiveTab('published')}
-            className={`w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-xs font-bold transition text-left ${
-              activeTab === 'published'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-gray-300 hover:bg-slate-800'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Published News ({publishedArticles.length})</span>
-          </button>
 
           <button
             onClick={() => setActiveTab('submissions')}
@@ -795,7 +784,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <PenTool className="w-4 h-4" />
-            <span>Guest & Columnist Submissions ({submissions.length})</span>
+            <span>Columnist submissions ({submissions.length})</span>
           </button>
 
           <button
@@ -807,7 +796,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>Edit Static Pages (CMS)</span>
+            <span>Site pages</span>
           </button>
 
           <button
@@ -819,7 +808,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <ImageIcon className="w-4 h-4" />
-            <span>Brand Logos & Favicon</span>
+            <span>Logos and icon</span>
           </button>
 
           <button
@@ -834,7 +823,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <Megaphone className="w-4 h-4 text-amber-400" />
-            <span>Advert Board & Sponsors</span>
+            <span>Ads and sponsors</span>
           </button>
         </div>
 
@@ -848,671 +837,131 @@ export default function AdminDashboardPage() {
 
           {/* TAB 1: ANALYTICS (100% REAL DATABASE DATA) */}
           {activeTab === 'analytics' && (
-            <div className="space-y-8">
-              {/* Header with live sync indicator */}
-              <div className="border-b border-gray-800 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-gray-800 pb-4">
                 <div>
-                  <div className="flex items-center gap-2.5">
-                    <h2 className="text-xl font-black text-white tracking-tight">Real Database & Citizen Analytics</h2>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/70 border border-emerald-700/60 text-[10px] font-bold text-emerald-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      Live DB Connected
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Direct real-time metrics pulled from Supabase Auth & PostgreSQL tables. Zero demo or simulated numbers.
-                  </p>
+                  <h2 className="text-xl font-black text-white tracking-tight">Overview</h2>
+                  <p className="text-xs text-gray-400 mt-1">Counted straight from your database. {lastAnalyticsSync ? `Updated ${lastAnalyticsSync.toLocaleTimeString()}.` : ''}</p>
                 </div>
-
-                <div className="flex items-center gap-3">
-                  {lastAnalyticsSync && (
-                    <span className="text-[11px] text-gray-400 font-mono hidden sm:inline">
-                      Synced {lastAnalyticsSync.toLocaleTimeString()}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => fetchLiveAnalytics(true)}
-                    disabled={isRefreshingAnalytics}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-gray-700 text-xs font-bold text-gray-200 transition active:scale-95 disabled:opacity-50"
-                  >
-                    <RotateCcw className={`w-3.5 h-3.5 ${isRefreshingAnalytics ? 'animate-spin text-blue-400' : 'text-gray-400'}`} />
-                    <span>{isRefreshingAnalytics ? 'Syncing...' : 'Refresh Live DB'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchLiveAnalytics(true)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center gap-1.5 self-start"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingAnalytics ? 'animate-spin' : ''}`} /> Refresh
+                </button>
               </div>
 
-              {/* High-level summary metrics (4 Real Database Cards) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {/* 1. Registered Citizens */}
-                <div className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Registered Citizens</span>
-                    <Users className="w-3.5 h-3.5 text-blue-400" />
-                  </div>
-                  <span className="text-2xl font-black text-blue-400">
-                    {isLoadingAnalytics ? '...' : (analyticsData?.metrics?.totalMembers ?? 0).toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-blue-300 font-medium block">
-                    {analyticsData?.members?.byCountry?.length || 0} sovereign nations represented
-                  </span>
-                </div>
-
-                {/* 2. Active Political News */}
-                <div className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Active Political News</span>
-                    <FileText className="w-3.5 h-3.5 text-emerald-400" />
-                  </div>
-                  <span className="text-2xl font-black text-white">
-                    {isLoadingAnalytics ? '...' : (analyticsData?.metrics?.totalNewsCount ?? 0).toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-emerald-400 font-medium block">
-                    {analyticsData?.metrics?.databaseArticlesCount || 0} DB stories · 3 sections
-                  </span>
-                </div>
-
-                {/* 3. Citizen Poll Votes */}
-                <div className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Poll Votes Cast</span>
-                    <Vote className="w-3.5 h-3.5 text-purple-400" />
-                  </div>
-                  <span className="text-2xl font-black text-purple-400">
-                    {isLoadingAnalytics ? '...' : (analyticsData?.metrics?.totalPollVotes ?? 0).toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-purple-300 font-medium block">
-                    Real ballots logged in database
-                  </span>
-                </div>
-
-                {/* 4. Citizen Comments */}
-                <div className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Citizen Comments</span>
-                    <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
-                  </div>
-                  <span className="text-2xl font-black text-amber-400">
-                    {isLoadingAnalytics ? '...' : (analyticsData?.metrics?.totalComments ?? 0).toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-amber-300 font-medium block">
-                    {analyticsData?.metrics?.totalReactions || 0} reactions · {analyticsData?.metrics?.totalFeedback || 0} feedback
-                  </span>
-                </div>
+              {/* Shortcuts */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Link href="/admin/write" className="rounded-2xl bg-blue-600 hover:bg-blue-500 p-4 font-black text-white text-sm">
+                  + Write a story
+                  <span className="block text-[11px] font-semibold text-blue-100 mt-1">Open the editor</span>
+                </Link>
+                <Link href="/admin/review" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-blue-600 p-4 font-black text-white text-sm">
+                  Newsroom
+                  <span className="block text-[11px] font-semibold text-gray-400 mt-1">{analyticsData?.stories ? `${analyticsData.stories.drafts} drafts waiting` : 'Drafts, published, archived'}</span>
+                </Link>
+                <Link href="/" target="_blank" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-blue-600 p-4 font-black text-white text-sm">
+                  View the site ↗
+                  <span className="block text-[11px] font-semibold text-gray-400 mt-1">voxpolis.app</span>
+                </Link>
+                <button type="button" onClick={() => setActiveTab('pages')} className="text-left rounded-2xl bg-slate-900 border border-gray-800 hover:border-blue-600 p-4 font-black text-white text-sm">
+                  Site pages
+                  <span className="block text-[11px] font-semibold text-gray-400 mt-1">About, Contact, Terms</span>
+                </button>
               </div>
 
-              {/* SECTION 1: PERFORMANCE ANALYTICS & DRILLDOWNS (HIGHEST & LEAST PERFORMING COUNTRIES, TRENDING NEWS) */}
-              <div className="space-y-4 pt-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-                      <Flame className="w-4 h-4 text-orange-400" />
-                      <span>Engagement & Performance Analytics</span>
-                    </h3>
-                    <p className="text-[11px] text-gray-400">
-                      Real engagement metrics comparing top performing countries, underperforming target regions, and trending news stories.
-                    </p>
-                  </div>
-                  <span className="text-[11px] text-gray-400 font-mono">
-                    Across Nigeria, Africa and World
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Card 1: Top Performing Countries */}
-                  <div className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-3">
-                    <div className="flex items-center justify-between border-b border-gray-800 pb-2">
-                      <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                        <ArrowUpRight className="w-3.5 h-3.5" /> Top Performing Countries
-                      </span>
-                      <span className="text-[10px] text-gray-400">Highest Engagement</span>
-                    </div>
-                    <div className="space-y-2">
-                      {(analyticsData?.performance?.topCountries || []).slice(0, 5).map((c: any, idx: number) => (
-                        <div key={c.countryCode} className="flex items-center justify-between text-xs py-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] text-gray-500 w-3">#{idx + 1}</span>
-                            <span className="text-base">{c.flag}</span>
-                            <span className="text-white font-medium line-clamp-1">{c.countryName}</span>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-emerald-400 font-black">{c.reads.toLocaleString()}</span>
-                            <span className="text-[10px] text-gray-500 block">{c.members} members</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Card 2: Least Performing Viewers / Countries */}
-                  <div className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-3">
-                    <div className="flex items-center justify-between border-b border-gray-800 pb-2">
-                      <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                        <ArrowDownRight className="w-3.5 h-3.5" /> Least Performing Countries
-                      </span>
-                      <span className="text-[10px] text-gray-400">Target for Growth</span>
-                    </div>
-                    <div className="space-y-2">
-                      {(analyticsData?.performance?.leastPerformingCountries || []).slice(0, 5).map((c: any, idx: number) => (
-                        <div key={c.countryCode} className="flex items-center justify-between text-xs py-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] text-gray-500 w-3">#{idx + 1}</span>
-                            <span className="text-base">{c.flag}</span>
-                            <span className="text-gray-300 font-medium line-clamp-1">{c.countryName}</span>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-gray-400 font-mono text-xs">{c.reads} reads</span>
-                            <span className="text-[10px] text-amber-500 block">{c.members} citizens</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Card 3: Trending News per Country */}
-                  <div className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-3">
-                    <div className="flex items-center justify-between border-b border-gray-800 pb-2">
-                      <span className="text-xs font-bold text-blue-400 flex items-center gap-1.5">
-                        <Flame className="w-3.5 h-3.5 text-orange-400" /> Trending News by Country
-                      </span>
-                      <span className="text-[10px] text-gray-400">High Reader Activity</span>
-                    </div>
-                    <div className="space-y-2">
-                      {analyticsData?.performance?.trendingNews && analyticsData.performance.trendingNews.length > 0 ? (
-                        analyticsData.performance.trendingNews.slice(0, 4).map((art: any) => (
-                          <div key={art.id || art.slug} className="text-xs py-1 border-b border-gray-900/60 last:border-0">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] text-gray-400 flex items-center gap-1 font-mono">
-                                <span>{art.flag}</span>
-                                <span>{art.code}</span>
-                              </span>
-                              <span className="text-[10px] font-bold text-blue-400">{art.totalReads} reads</span>
-                            </div>
-                            <Link href={articlePath(art)} target="_blank" className="text-white hover:text-blue-400 transition font-semibold line-clamp-1 mt-0.5">
-                              {art.title}
-                            </Link>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-xs text-gray-500 py-4 text-center">
-                          Tracking live reading patterns across published stories...
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 2: SIGNED-UP MEMBERS & CIVIC RANKS DIRECTORY (WITH ADVANCED SEARCH & FILTERS) */}
-              <div className="space-y-4 pt-4 border-t border-gray-800">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-                      <Users className="w-4 h-4 text-blue-400" />
-                      <span>Citizens & Civic Ranks Directory</span>
-                    </h3>
-                    <p className="text-[11px] text-gray-400">
-                      Breakdown of registered members across countries, civic tenure, and activity tiers.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs px-2.5 py-1 bg-blue-950/80 border border-blue-800 text-blue-300 font-bold rounded-lg">
-                      {allMembers.length} Registered Citizens
-                    </span>
-                    <span className="text-xs px-2.5 py-1 bg-amber-950/80 border border-amber-800 text-amber-300 font-bold rounded-lg">
-                      {analyticsData?.members?.veteransCount || 0} Veterans (&gt;6mo)
-                    </span>
-                    <span className="text-xs px-2.5 py-1 bg-emerald-950/80 border border-emerald-800 text-emerald-300 font-bold rounded-lg">
-                      {analyticsData?.members?.newCount || 0} New Citizens
-                    </span>
-                  </div>
-                </div>
-
-                {/* Country distribution pills/cards */}
-                {analyticsData?.members?.byCountry && analyticsData.members.byCountry.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
-                    {analyticsData.members.byCountry.slice(0, 6).map((item: any) => (
-                      <button
-                        key={item.countryCode}
-                        onClick={() => {
-                          setUserCountryFilter(userCountryFilter === item.countryCode ? 'ALL' : item.countryCode);
-                          setUserCurrentPage(1);
-                        }}
-                        className={`p-2.5 rounded-xl border text-left transition flex items-center justify-between ${
-                          userCountryFilter === item.countryCode
-                            ? 'bg-blue-950 border-blue-500 shadow'
-                            : 'bg-slate-950 border-gray-800 hover:border-gray-700'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-base">{item.flag}</span>
-                          <span className="text-xs font-bold text-white">{item.countryCode}</span>
-                        </div>
-                        <span className="text-xs font-black text-blue-400">{item.memberCount}</span>
-                      </button>
+              {isLoadingAnalytics && !analyticsData ? (
+                <p className="text-sm text-gray-400">Loading numbers…</p>
+              ) : !analyticsData?.stories ? (
+                <p className="text-sm text-red-400">Could not load the numbers. Press Refresh.</p>
+              ) : (
+                <>
+                  {/* Key numbers */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    {[
+                      ['Live stories', analyticsData.stories.live, `${analyticsData.stories.publishedThisWeek} published in the last 7 days`],
+                      ['Total views', analyticsData.views.total, 'All live stories'],
+                      ['Drafts', analyticsData.stories.drafts, `${analyticsData.stories.archived} archived`],
+                      ['Members', analyticsData.community.members, `${analyticsData.community.comments} comments · ${analyticsData.community.votes} poll votes`],
+                    ].map(([label, value, note]) => (
+                      <div key={label as string} className="rounded-2xl bg-slate-900 border border-gray-800 p-4">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{label}</p>
+                        <p className="text-3xl font-black text-white mt-1 tabular-nums">{Number(value).toLocaleString()}</p>
+                        <p className="text-[11px] text-gray-500 mt-1">{note}</p>
+                      </div>
                     ))}
                   </div>
-                )}
 
-                {/* Search & Filter Bar for Citizens */}
-                <div className="p-3 bg-slate-950/90 rounded-2xl border border-gray-800 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                  {/* Search Input */}
-                  <div className="relative sm:col-span-1">
-                    <Search className="w-3.5 h-3.5 text-gray-500 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      value={userSearchQuery}
-                      onChange={(e) => {
-                        setUserSearchQuery(e.target.value);
-                        setUserCurrentPage(1);
-                      }}
-                      placeholder="Search name, email, @handle..."
-                      className="w-full text-xs pl-8 pr-3 py-2 bg-slate-900 border border-gray-800 text-white rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  {/* Filter by Country */}
-                  <div>
-                    <select
-                      value={userCountryFilter}
-                      onChange={(e) => {
-                        setUserCountryFilter(e.target.value);
-                        setUserCurrentPage(1);
-                      }}
-                      className="w-full text-xs py-2 px-3 bg-slate-900 border border-gray-800 text-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="ALL">🌍 All Countries ({allMembers.length})</option>
-                      {analyticsData?.members?.byCountry?.map((c: any) => (
-                        <option key={c.countryCode} value={c.countryCode}>
-                          {c.flag} {c.countryName} ({c.memberCount})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Filter by Tenure (Joined Recently vs Over 6 Months) */}
-                  <div>
-                    <select
-                      value={userTenureFilter}
-                      onChange={(e) => {
-                        setUserTenureFilter(e.target.value as any);
-                        setUserCurrentPage(1);
-                      }}
-                      className="w-full text-xs py-2 px-3 bg-slate-900 border border-gray-800 text-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="ALL">📅 All Join Dates</option>
-                      <option value="RECENT_7">🌱 Joined This Week (&lt;7 days)</option>
-                      <option value="RECENT_30">⚡ Joined Recently (&lt;30 days)</option>
-                      <option value="VETERAN_180">🎖️ Veteran Citizens (&gt;6 months)</option>
-                    </select>
-                  </div>
-
-                  {/* Filter by Civic Rank */}
-                  <div>
-                    <select
-                      value={userRankFilter}
-                      onChange={(e) => {
-                        setUserRankFilter(e.target.value);
-                        setUserCurrentPage(1);
-                      }}
-                      className="w-full text-xs py-2 px-3 bg-slate-900 border border-gray-800 text-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="ALL">🏛️ All Civic Ranks</option>
-                      <option value="DIPLOMAT">👑 Super Admin / Diplomat</option>
-                      <option value="AMBASSADOR">🎖️ Ambassador (&gt;6mo)</option>
-                      <option value="SENIOR">🏛️ Senior Citizen (1-6mo)</option>
-                      <option value="ACTIVE">🗳️ Active Citizen (7-30d)</option>
-                      <option value="NEW">🌱 New Citizen (&lt;7d)</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Paginated Members Table */}
-                <div className="overflow-x-auto rounded-2xl border border-gray-800">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-gray-400 uppercase text-[10px] tracking-wider">
-                      <tr>
-                        <th className="p-3.5">Citizen / Member</th>
-                        <th className="p-3.5">Civic Rank</th>
-                        <th className="p-3.5">Email Address</th>
-                        <th className="p-3.5">Country</th>
-                        <th className="p-3.5">Tenure</th>
-                        <th className="p-3.5 text-right">Joined Date</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-800">
-                      {isLoadingAnalytics ? (
-                        <tr>
-                          <td colSpan={6} className="p-8 text-center text-gray-400">
-                            <RotateCcw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-400" />
-                            Loading verified member directory from database...
-                          </td>
-                        </tr>
-                      ) : paginatedMembers.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="p-8 text-center text-gray-500">
-                            No citizens found matching the selected search and filter criteria.
-                          </td>
-                        </tr>
-                      ) : (
-                        paginatedMembers.map((member: any) => (
-                          <tr key={member.id} className="hover:bg-slate-800/40 transition">
-                            <td className="p-3.5 font-bold">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-full bg-blue-900/60 border border-blue-700/60 flex items-center justify-center text-blue-300 font-black text-xs shrink-0 overflow-hidden">
-                                  {member.avatar ? (
-                                    <img src={member.avatar} alt={member.name} className="w-full h-full object-cover" />
-                                  ) : (
-                                    (member.name?.[0] || 'U').toUpperCase()
-                                  )}
-                                </div>
-                                <div>
-                                  <div className="text-white font-semibold flex items-center gap-1.5">
-                                    <span>{member.name}</span>
-                                    {member.isAdmin && (
-                                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-400 border border-amber-800 font-bold">
-                                        Admin
-                                      </span>
-                                    )}
-                                  </div>
-                                  {member.username && (
-                                    <div className="text-[10px] text-gray-400 font-mono">@{member.username}</div>
-                                  )}
-                                </div>
-                              </div>
-                            </td>
-                            <td className="p-3.5 whitespace-nowrap">
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                                member.isAdmin
-                                  ? 'bg-purple-950/80 text-purple-300 border-purple-800'
-                                  : member.civicRank === 'Ambassador'
-                                  ? 'bg-amber-950/80 text-amber-300 border-amber-800'
-                                  : member.civicRank === 'Senior Citizen'
-                                  ? 'bg-blue-950/80 text-blue-300 border-blue-800'
-                                  : member.civicRank === 'Active Citizen'
-                                  ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800'
-                                  : 'bg-slate-900 text-gray-300 border-gray-700'
-                              }`}>
-                                {member.rankBadge || member.civicRank}
-                              </span>
-                            </td>
-                            <td className="p-3.5 font-mono text-gray-300 text-[11px] whitespace-nowrap">
-                              {member.email}
-                            </td>
-                            <td className="p-3.5 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-200">
-                                <span>{member.flag}</span>
-                                <span>{member.countryName}</span>
-                                <span className="text-[10px] text-gray-400 font-mono font-normal">({member.countryCode})</span>
-                              </span>
-                            </td>
-                            <td className="p-3.5 whitespace-nowrap font-mono text-gray-400 text-[11px]">
-                              {member.tenureDays !== undefined ? `${member.tenureDays} days` : 'Recent'}
-                            </td>
-                            <td className="p-3.5 text-right font-mono text-gray-400 text-[11px] whitespace-nowrap">
-                              {new Date(member.createdAt).toLocaleDateString(undefined, {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric',
-                              })}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Citizens Pagination Controls */}
-                <div className="flex items-center justify-between text-xs text-gray-400 pt-1">
-                  <span>
-                    Showing {Math.min(filteredMembers.length, (userCurrentPage - 1) * usersPerPage + 1)} - {Math.min(filteredMembers.length, userCurrentPage * usersPerPage)} of {filteredMembers.length} citizens
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      disabled={userCurrentPage <= 1}
-                      onClick={() => setUserCurrentPage((p) => Math.max(1, p - 1))}
-                      className="px-3 py-1 bg-slate-950 border border-gray-800 rounded-lg hover:bg-slate-800 disabled:opacity-40 transition flex items-center gap-1"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" /> Previous
-                    </button>
-                    <span className="font-mono text-white text-[11px]">
-                      Page {userCurrentPage} of {totalUserPages}
-                    </span>
-                    <button
-                      disabled={userCurrentPage >= totalUserPages}
-                      onClick={() => setUserCurrentPage((p) => Math.min(totalUserPages, p + 1))}
-                      className="px-3 py-1 bg-slate-950 border border-gray-800 rounded-lg hover:bg-slate-800 disabled:opacity-40 transition flex items-center gap-1"
-                    >
-                      Next <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 3: ACTIVE POLITICAL NEWS CATALOG BY COUNTRY DESK (PAGINATED SLIDE CAROUSEL) */}
-              <div className="space-y-3 pt-4 border-t border-gray-800">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-300 uppercase tracking-wider flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-emerald-400" />
-                      <span>Active Political News Catalog by Country Desk</span>
-                    </h3>
-                    <p className="text-[11px] text-gray-400">
-                      Nigeria, Africa and World sections.
-                    </p>
-                  </div>
-
-                  {/* Search Country Desks */}
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
-                      <Search className="w-3 h-3 text-gray-500 absolute left-2.5 top-2.5" />
-                      <input
-                        type="text"
-                        value={catalogSearchQuery}
-                        onChange={(e) => {
-                          setCatalogSearchQuery(e.target.value);
-                          setCatalogCurrentSlide(1);
-                        }}
-                        placeholder="Search sections..."
-                        className="text-xs pl-7 pr-3 py-1.5 bg-slate-950 border border-gray-800 text-white rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 w-52"
-                      />
+                  {/* Mix by section */}
+                  <div className="rounded-2xl bg-slate-900 border border-gray-800 p-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-black text-white">Live stories by section</h3>
+                      <span className="text-[11px] text-gray-400">Target: 70% Nigeria · 20% Africa · 10% World</span>
                     </div>
-                  </div>
-                </div>
-
-                {/* Paginated Slide Table */}
-                <div className="overflow-x-auto rounded-2xl border border-gray-800">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-gray-400 uppercase text-[10px] tracking-wider">
-                      <tr>
-                        <th className="p-3.5">Country Desk</th>
-                        <th className="p-3.5">Seat of Government</th>
-                        <th className="p-3.5 text-right">Active Stories</th>
-                        <th className="p-3.5 text-right">Desk Status</th>
-                        <th className="p-3.5 text-right">Quick Access</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-800">
-                      {paginatedDesks.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="p-8 text-center text-gray-500">
-                            No country desks found matching &ldquo;{catalogSearchQuery}&rdquo;.
-                          </td>
-                        </tr>
-                      ) : (
-                        paginatedDesks.map((c: any) => (
-                          <tr key={c.countryCode} className="hover:bg-slate-800/40 transition">
-                            <td className="p-3.5 font-bold flex items-center gap-2.5">
-                              <span className="text-base">{c.flag}</span>
-                              <span className="text-white">{c.countryName}</span>
-                              <span className="text-[10px] text-gray-500 font-mono">({c.countryCode})</span>
-                            </td>
-                            <td className="p-3.5 text-gray-400">{c.capital || 'National Desk'}</td>
-                            <td className="p-3.5 text-right font-black text-white">{c.newsCount}</td>
-                            <td className="p-3.5 text-right whitespace-nowrap">
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
-                                {c.status}
+                    <div className="space-y-2.5">
+                      {([['NG', 'Nigeria', 70, 'bg-emerald-500'], ['AFRICA', 'Africa', 20, 'bg-amber-500'], ['WORLD', 'World', 10, 'bg-sky-500']] as const).map(([code, name, target, color]) => {
+                        const n = analyticsData.stories.bySection[code] || 0;
+                        const pct = analyticsData.stories.live ? Math.round((n / analyticsData.stories.live) * 100) : 0;
+                        return (
+                          <div key={code}>
+                            <div className="flex justify-between text-xs mb-1">
+                              <span className="font-bold text-gray-200">{name}</span>
+                              <span className="text-gray-400 tabular-nums">
+                                {n} stories · {pct}% <span className="text-gray-600">(target {target}%)</span>
                               </span>
-                            </td>
-                            <td className="p-3.5 text-right whitespace-nowrap">
-                              <Link
-                                href={`/${c.slug}`}
-                                target="_blank"
-                                className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:text-blue-300 font-bold"
-                              >
-                                <span>Feed</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </Link>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Catalog Slide Navigation Controls */}
-                <div className="flex items-center justify-between text-xs text-gray-400 pt-1">
-                  <span>
-                    Showing Slide {catalogCurrentSlide} of {totalCatalogSlides} ({filteredDesks.length} country desks)
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      disabled={catalogCurrentSlide <= 1}
-                      onClick={() => setCatalogCurrentSlide((s) => Math.max(1, s - 1))}
-                      className="px-3 py-1 bg-slate-950 border border-gray-800 rounded-lg hover:bg-slate-800 disabled:opacity-40 transition flex items-center gap-1"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" /> Previous Slide
-                    </button>
-                    <span className="font-mono text-white text-[11px]">
-                      Slide {catalogCurrentSlide} / {totalCatalogSlides}
-                    </span>
-                    <button
-                      disabled={catalogCurrentSlide >= totalCatalogSlides}
-                      onClick={() => setCatalogCurrentSlide((s) => Math.min(totalCatalogSlides, s + 1))}
-                      className="px-3 py-1 bg-slate-950 border border-gray-800 rounded-lg hover:bg-slate-800 disabled:opacity-40 transition flex items-center gap-1"
-                    >
-                      Next Slide <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Remarked Real Members */}
-              <div className="space-y-3 pt-2">
-                <h3 className="text-sm font-bold text-gray-300 uppercase tracking-wider flex items-center gap-2">
-                  <Award className="w-4 h-4 text-amber-400" />
-                  <span>Remarked Active Members (Live Supabase Registry)</span>
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {analyticsData?.members?.list?.slice(0, 3).map((m: any) => (
-                    <div key={m.id} className="p-4 rounded-2xl bg-slate-950 border border-gray-800 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-white">{m.name}</span>
-                        <span className="text-base">{m.flag}</span>
-                      </div>
-                      <p className="text-[11px] text-gray-400 font-mono truncate">{m.email}</p>
-                      <span className="text-[10px] text-blue-400 font-semibold block pt-1">
-                        {m.isAdmin ? 'Platform Administrator' : 'Verified Registered Citizen'} · via {m.provider}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Page & Article Views Breakdown by Country */}
-              <div className="space-y-4 pt-4 border-t border-gray-800">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-200 uppercase tracking-wider flex items-center gap-2">
-                      <Globe2 className="w-4 h-4 text-emerald-400" />
-                      <span>Live Article Reads Breakdown by Country</span>
-                    </h3>
-                    <p className="text-[11px] text-gray-400">
-                      Real-time reader telemetry differentiating anonymous guest readers from signed-in civic members.
-                    </p>
-                  </div>
-
-                  {/* Country Filter */}
-                  <div className="flex items-center gap-2">
-                    <Filter className="w-3.5 h-3.5 text-gray-400" />
-                    <select
-                      value={analyticsCountryFilter}
-                      onChange={(e) => setAnalyticsCountryFilter(e.target.value)}
-                      className="text-xs py-1.5 px-3 bg-slate-950 border border-gray-800 text-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="ALL">🌍 All Countries</option>
-                      <option value="NG">🇳🇬 Nigeria</option>
-                      <option value="US">🇺🇸 United States</option>
-                      <option value="GB">🇬🇧 United Kingdom</option>
-                      <option value="ZA">🇿🇦 South Africa</option>
-                      <option value="KE">🇰🇪 Kenya</option>
-                      <option value="GH">🇬🇭 Ghana</option>
-                      <option value="CA">🇨🇦 Canada</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto rounded-2xl border border-gray-800">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-gray-400 uppercase text-[10px] tracking-wider">
-                      <tr>
-                        <th className="p-3.5">Page / Article Title</th>
-                        <th className="p-3.5">Country</th>
-                        <th className="p-3.5 text-right">Total Reads</th>
-                        <th className="p-3.5 text-right">Members</th>
-                        <th className="p-3.5 text-right">Guests</th>
-                        <th className="p-3.5 text-right">Last Read</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-800">
-                      {analyticsData?.traffic?.recentReads && analyticsData.traffic.recentReads.length > 0 ? (
-                        analyticsData.traffic.recentReads
-                          .filter(
-                            (item: any) =>
-                              analyticsCountryFilter === 'ALL' || item.code === analyticsCountryFilter
-                          )
-                          .map((row: any, idx: number) => (
-                            <tr key={idx} className="hover:bg-slate-800/40 transition">
-                              <td className="p-3.5">
-                                <div className="font-semibold text-white line-clamp-1">{row.title}</div>
-                                <span className="text-[10px] font-mono text-gray-400">/news/{row.slug}</span>
-                              </td>
-                              <td className="p-3.5 whitespace-nowrap">
-                                <span className="inline-flex items-center gap-1.5 text-xs text-gray-300 font-medium">
-                                  <span>{row.flag}</span>
-                                  <span>{row.country}</span>
-                                </span>
-                              </td>
-                              <td className="p-3.5 text-right font-bold text-white whitespace-nowrap">
-                                {row.totalReads.toLocaleString()}
-                              </td>
-                              <td className="p-3.5 text-right whitespace-nowrap">
-                                <span className="text-blue-400 font-semibold">{row.memberReads.toLocaleString()}</span>
-                              </td>
-                              <td className="p-3.5 text-right whitespace-nowrap">
-                                <span className="text-amber-400 font-semibold">{row.guestReads.toLocaleString()}</span>
-                              </td>
-                              <td className="p-3.5 text-right text-gray-400 whitespace-nowrap font-mono text-[11px]">
-                                {new Date(row.lastReadAt).toLocaleTimeString()}
-                              </td>
-                            </tr>
-                          ))
-                      ) : (
-                        <tr>
-                          <td colSpan={6} className="p-8 text-center text-gray-400">
-                            <Eye className="w-5 h-5 mx-auto mb-2 text-gray-500" />
-                            <div className="font-semibold text-gray-300">No article reads recorded yet in this session</div>
-                            <div className="text-[11px] text-gray-500 mt-1 max-w-md mx-auto">
-                              Live tracking is active across all sections. Reads will increment automatically here when visitors and registered members view articles.
                             </div>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                            <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                              <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Most read */}
+                  <div className="rounded-2xl bg-slate-900 border border-gray-800 overflow-hidden">
+                    <h3 className="text-sm font-black text-white px-5 pt-5 pb-3">Most read stories</h3>
+                    {analyticsData.views.top.length === 0 ? (
+                      <p className="px-5 pb-5 text-xs text-gray-400">No views yet.</p>
+                    ) : (
+                      <ol className="divide-y divide-gray-800">
+                        {analyticsData.views.top.map((a: any, i: number) => (
+                          <li key={a.id} className="flex items-center gap-3 px-5 py-2.5 text-xs">
+                            <span className="w-5 text-gray-500 font-bold tabular-nums">{i + 1}</span>
+                            <a href={a.live_url} target="_blank" rel="noopener" className="flex-1 min-w-0 truncate font-semibold text-gray-100 hover:text-blue-400">
+                              {a.title}
+                            </a>
+                            <span className="text-gray-500 hidden sm:inline">{a.section}</span>
+                            <span className="w-16 text-right font-bold text-white tabular-nums">{(a.views_count || 0).toLocaleString()}</span>
+                            <Link href={`/admin/write?id=${a.id}`} className="text-blue-400 hover:underline">Edit</Link>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+
+                  {/* Newest members */}
+                  <div className="rounded-2xl bg-slate-900 border border-gray-800 overflow-hidden">
+                    <h3 className="text-sm font-black text-white px-5 pt-5 pb-3">Newest members</h3>
+                    {analyticsData.community.recentMembers.length === 0 ? (
+                      <p className="px-5 pb-5 text-xs text-gray-400">No members yet.</p>
+                    ) : (
+                      <ul className="divide-y divide-gray-800">
+                        {analyticsData.community.recentMembers.map((m: any) => (
+                          <li key={m.email} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-xs">
+                            <span className="font-semibold text-gray-100">{m.name || m.username || '—'}</span>
+                            <span className="text-gray-400">{m.email}</span>
+                            <span className="ml-auto text-gray-500">Joined {new Date(m.joined).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -1608,13 +1057,13 @@ export default function AdminDashboardPage() {
               <div className="border-b border-gray-800 pb-4">
                 <h2 className="text-xl font-black text-white">Dynamic Site Pages Content Manager (CMS)</h2>
                 <p className="text-xs text-gray-400">
-                  Update your About Us, Contact, Privacy Policy, and Terms of Service directly without altering code.
+                  Edit the text on your About, Contact and Terms pages. The Privacy Policy is fixed text (it holds the wording AdSense requires); ask for changes to it.
                 </p>
               </div>
 
               {/* Page Selector Tabs */}
               <div className="flex gap-2 border-b border-gray-800 pb-3 flex-wrap">
-                {(['about', 'contact', 'privacy', 'terms'] as const).map((key) => (
+                {(['about', 'contact', 'terms'] as const).map((key) => (
                   <button
                     key={key}
                     onClick={() => setSelectedPageKey(key)}
@@ -1636,6 +1085,7 @@ export default function AdminDashboardPage() {
               )}
 
               <form onSubmit={handleSavePage} className="space-y-4">
+                {selectedPageKey !== 'contact' && (<>
                 <div>
                   <label className="text-xs font-bold text-gray-300 block mb-1">Page Title</label>
                   <input
@@ -1656,6 +1106,8 @@ export default function AdminDashboardPage() {
                   />
                 </div>
 
+                </>)}
+
                 {selectedPageKey === 'about' && (
                   <div>
                     <label className="text-xs font-bold text-gray-300 block mb-1">Mission Statement</label>
@@ -1665,6 +1117,16 @@ export default function AdminDashboardPage() {
                       onChange={(e) => setPageData({ ...pageData, mission: e.target.value })}
                       className="w-full text-xs p-3 rounded-xl border border-gray-800 bg-slate-950 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
                     />
+                    <div className="grid grid-cols-2 gap-4 mt-4">
+                      <div>
+                        <label className="text-xs font-bold text-gray-300 block mb-1">Based in</label>
+                        <input type="text" value={pageData.headquarters || ''} onChange={(e) => setPageData({ ...pageData, headquarters: e.target.value })} className="w-full text-xs p-3 rounded-xl border border-gray-800 bg-slate-950 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-300 block mb-1">Founded (year)</label>
+                        <input type="text" value={pageData.founded_year || ''} onChange={(e) => setPageData({ ...pageData, founded_year: e.target.value })} className="w-full text-xs p-3 rounded-xl border border-gray-800 bg-slate-950 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -1680,18 +1142,27 @@ export default function AdminDashboardPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-300 block mb-1">Office Address</label>
+                      <label className="text-xs font-bold text-gray-300 block mb-1">Press email</label>
                       <input
                         type="text"
-                        value={pageData.headquarters_address || ''}
-                        onChange={(e) => setPageData({ ...pageData, headquarters_address: e.target.value })}
+                        value={pageData.press_inquiries || ''}
+                        onChange={(e) => setPageData({ ...pageData, press_inquiries: e.target.value })}
+                        className="w-full text-xs p-3 rounded-xl border border-gray-800 bg-slate-950 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-gray-300 block mb-1">Reply time (shown under the email)</label>
+                      <input
+                        type="text"
+                        value={pageData.response_time || ''}
+                        onChange={(e) => setPageData({ ...pageData, response_time: e.target.value })}
                         className="w-full text-xs p-3 rounded-xl border border-gray-800 bg-slate-950 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                   </div>
                 )}
 
-                {(selectedPageKey === 'privacy' || selectedPageKey === 'terms') && (
+                {selectedPageKey === 'terms' && (
                   <div>
                     <label className="text-xs font-bold text-gray-300 block mb-1">Legal / Policy Body Content</label>
                     <textarea
@@ -1727,184 +1198,6 @@ export default function AdminDashboardPage() {
               <a href="/admin/write" className="inline-block px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold">
                 Open the story editor
               </a>
-            </div>
-          )}
-
-          {/* TAB 4: PUBLISHED NEWS & ARTICLES MANAGER */}
-          {activeTab === 'published' && (
-            <div className="space-y-6">
-              <div className="border-b border-gray-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-black text-white">Published News & Articles Manager</h2>
-                  <p className="text-xs text-gray-400">
-                    Live database registry of all articles published by Voxpolis. Every article here is active live across national feeds.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => (window.location.href = '/admin/write')}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5" />
-                    <span>Publish New Story</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={fetchPublishedArticles}
-                    disabled={isLoadingPublished}
-                    className="p-2 bg-slate-800 hover:bg-slate-700 text-gray-300 rounded-xl transition border border-gray-700"
-                    title="Refresh list"
-                  >
-                    <RotateCcw className={`w-3.5 h-3.5 ${isLoadingPublished ? 'animate-spin text-blue-400' : ''}`} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Filters Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-gray-500 absolute left-3 top-2.5" />
-                    <input
-                      type="text"
-                      value={publishedSearchQuery}
-                      onChange={(e) => setPublishedSearchQuery(e.target.value)}
-                      placeholder="Search published news..."
-                      className="text-xs pl-8 pr-3 py-1.5 bg-slate-950 border border-gray-800 text-white rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 w-52"
-                    />
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Filter className="w-3.5 h-3.5 text-gray-400" />
-                    <select
-                      value={publishedCountryFilter}
-                      onChange={(e) => setPublishedCountryFilter(e.target.value)}
-                      className="text-xs py-1.5 px-3 bg-slate-950 border border-gray-800 text-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="ALL">🌍 All Countries</option>
-                      {ALL_COUNTRIES.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.flag} {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <span className="text-xs text-gray-400 font-mono">
-                  {filteredPublishedArticles.length} Articles Found
-                </span>
-              </div>
-
-              {/* Full Published Table */}
-              <div className="overflow-x-auto rounded-2xl border border-gray-800">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-950 text-gray-400 uppercase text-[10px] tracking-wider">
-                    <tr>
-                      <th className="p-3.5">Headline & Slug</th>
-                      <th className="p-3.5">Country</th>
-                      <th className="p-3.5">Source</th>
-                      <th className="p-3.5">Status</th>
-                      <th className="p-3.5 text-right">Views</th>
-                      <th className="p-3.5">Date Published</th>
-                      <th className="p-3.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-800">
-                    {isLoadingPublished ? (
-                      <tr>
-                        <td colSpan={7} className="p-8 text-center text-gray-400">
-                          <RotateCcw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-400" />
-                          Loading published stories from database...
-                        </td>
-                      </tr>
-                    ) : filteredPublishedArticles.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="p-8 text-center text-gray-500">
-                          No published articles found matching &ldquo;{publishedSearchQuery || publishedCountryFilter}&rdquo;. Click &ldquo;Publish New Story&rdquo; to publish an article.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredPublishedArticles.map((art) => (
-                          <tr key={art.id || art.slug} className="hover:bg-slate-800/40 transition">
-                            <td className="p-3.5 font-bold text-white max-w-xs">
-                              <Link
-                                href={art.live_url}
-                                target="_blank"
-                                className="line-clamp-1 hover:text-blue-400 transition"
-                              >
-                                {art.title}
-                              </Link>
-                              <span className="text-[10px] text-gray-500 font-mono block">/news/{art.slug}</span>
-                            </td>
-                            <td className="p-3.5 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1.5 text-xs text-gray-200">
-                                <span>{art.country_flag}</span>
-                                <span>{art.country_name}</span>
-                                <span className="text-[10px] text-gray-500 font-mono">({art.country_code})</span>
-                              </span>
-                            </td>
-                            <td className="p-3.5 whitespace-nowrap">
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-950 text-blue-400 border border-blue-800">
-                                {art.source_name || 'Voxpolis'}
-                              </span>
-                            </td>
-                            <td className="p-3.5 whitespace-nowrap">
-                              <div className="flex flex-col gap-1 items-start">
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
-                                  Live On Site
-                                </span>
-                                {art.is_breaking ? (
-                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-red-950 text-red-400 border border-red-800/80 inline-flex items-center gap-1">
-                                    <AlertCircle className="w-2.5 h-2.5" /> Breaking
-                                  </span>
-                                ) : (art.is_featured || art.tags?.some((t: string) => /featured/i.test(t))) ? (
-                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800/80 inline-flex items-center gap-1">
-                                    <Sparkles className="w-2.5 h-2.5" /> Featured News
-                                  </span>
-                                ) : (
-                                  <span className="text-[9px] font-semibold text-gray-500">
-                                    Standard
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="p-3.5 text-right font-mono text-gray-300 font-semibold whitespace-nowrap">
-                              {art.views_count.toLocaleString()}
-                            </td>
-                            <td className="p-3.5 text-gray-400 font-mono text-[11px] whitespace-nowrap">
-                              {new Date(art.created_at).toLocaleDateString(undefined, {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric',
-                              })}
-                            </td>
-                            <td className="p-3.5 text-right whitespace-nowrap">
-                              <div className="flex items-center justify-end gap-2">
-                                <Link
-                                  href={art.live_url}
-                                  target="_blank"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-blue-400 text-xs font-bold rounded-lg border border-gray-700 transition"
-                                >
-                                  <span>View</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </Link>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteArticle(art.id, art.title)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-950/60 hover:bg-red-900 text-red-400 text-xs font-bold rounded-lg border border-red-800 transition"
-                                  title="Delete and unpublish from database"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                  <span>Delete</span>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
             </div>
           )}
 
