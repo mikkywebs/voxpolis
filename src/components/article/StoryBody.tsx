@@ -21,6 +21,20 @@ export default function StoryBody({ a, adsAllowed }: { a: ArticleData; adsAllowe
   const keyPoints = (a.key_points || []).filter(Boolean);
   const midAfter = Math.max(0, Math.floor(sections.length / 2) - 1); // ad between sections, not inside them
 
+  // Unique anchor for each subheading (two identical headings get -2, -3…)
+  const used = new Map<string, number>();
+  const ids = sections.map((s) => {
+    const base = slugId(s.heading) || 'section';
+    const n = (used.get(base) || 0) + 1;
+    used.set(base, n);
+    return n === 1 ? base : `${base}-${n}`;
+  });
+  // "In this story" contents: shown when the story has at least 2 parts to jump to
+  const toc = [
+    ...sections.map((s, i) => ({ id: ids[i], label: s.heading, analysis: s.kind === 'analysis' })),
+    ...(a.what_to_watch ? [{ id: 'what-to-watch', label: 'What to watch', analysis: false }] : []),
+  ];
+
   return (
     <div className="space-y-8 font-serif">
       {keyPoints.length > 0 && (
@@ -44,6 +58,28 @@ export default function StoryBody({ a, adsAllowed }: { a: ArticleData; adsAllowe
         </div>
       )}
 
+      {toc.length >= 2 && (
+        <nav aria-label="In this story" className="font-sans rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-4 sm:p-5">
+          <details open className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold uppercase tracking-[0.15em] text-gray-600 dark:text-gray-300 [&::-webkit-details-marker]:hidden">
+              In this story
+              <span aria-hidden="true" className="text-base leading-none transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <ol className={`mt-3 grid gap-x-6 gap-y-1.5 ${toc.length >= 4 ? 'sm:grid-cols-2' : ''}`}>
+              {toc.map((t, i) => (
+                <li key={t.id} className="flex gap-2 text-[15px] leading-snug">
+                  <span className="w-5 shrink-0 text-right font-bold tabular-nums text-blue-600 dark:text-blue-400">{i + 1}.</span>
+                  <a href={`#${t.id}`} className="text-gray-800 dark:text-gray-200 hover:text-blue-700 dark:hover:text-blue-300 hover:underline underline-offset-2">
+                    {t.label}
+                    {t.analysis && <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">Analysis</span>}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </nav>
+      )}
+
       <AdSlot slotLocation="below_dek" isAllowed={adsAllowed} />
 
       {sections.map((s, i) => {
@@ -51,9 +87,9 @@ export default function StoryBody({ a, adsAllowed }: { a: ArticleData; adsAllowe
         return (
           <div key={i} className="space-y-4">
             <section
-              id={slugId(s.heading)}
+              id={ids[i]}
               aria-labelledby={`h-${i}`}
-              className={isAnalysis ? 'space-y-4 border-t border-gray-200 dark:border-gray-800 pt-6' : 'space-y-4'}
+              className={`scroll-mt-24 ${isAnalysis ? 'space-y-4 border-t border-gray-200 dark:border-gray-800 pt-6' : 'space-y-4'}`}
             >
               {isAnalysis && (
                 <span className="inline-block font-sans text-[11px] font-bold uppercase tracking-[0.15em] text-white bg-slate-900 dark:bg-white dark:text-slate-900 px-2 py-1 rounded">
@@ -77,7 +113,7 @@ export default function StoryBody({ a, adsAllowed }: { a: ArticleData; adsAllowe
       })}
 
       {a.what_to_watch && (
-        <p className={P}>
+        <p id="what-to-watch" className={`${P} scroll-mt-24`}>
           <strong className="font-sans text-[15px] text-gray-900 dark:text-white">What to watch: </strong>
           {a.what_to_watch}
         </p>
