@@ -1,3 +1,4 @@
+import { storySlug } from '@/lib/paths';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -119,11 +120,11 @@ export async function POST(req: NextRequest) {
     const country = getCountryByCode(String(body?.country_code || 'NG').toUpperCase());
     const title = clean(body?.title, 160) || '';
     if (title.length < 20) return NextResponse.json({ error: 'Write a working headline first (at least 20 characters).' }, { status: 400 });
-    let slug = toSlug(title, 60) || 'voxpolis-story';
+    let slug = storySlug(title) || 'voxpolis-story';
     for (let i = 2; i < 50; i++) {
       const { data: taken } = await supabaseAdmin.from('articles').select('id').or(`slug.eq.${slug},previous_slug.eq.${slug}`).limit(1);
       if (!taken?.length) break;
-      slug = `${toSlug(title, 56)}-${i}`;
+      slug = `${storySlug(title, '', 7)}-${i}`;
     }
     const now = new Date().toISOString();
     const { data, error } = await supabaseAdmin

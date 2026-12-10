@@ -25,6 +25,40 @@ export function toSlug(text: string, maxLen = 70): string {
   return cut.slice(0, cut.lastIndexOf('-') > 20 ? cut.lastIndexOf('-') : maxLen).replace(/^-|-$/g, '');
 }
 
+const SLUG_STOP = new Set(
+  'a an the of to in on for at by with from as is are was were be been has have had and or but its it that this these those over after before into about says said say will would could should who what when where why how than then so very just also'.split(' ')
+);
+
+/**
+ * Short, readable web address from the focus keyword and headline:
+ * keyword words first, then headline words; no repeated words, no filler words, at most 8 words,
+ * never cut in the middle of a word or phrase ending in "of", "the"…
+ * e.g. "Tinubu Was President of Chicago State University…" → tinubu-chicago-state-university-president
+ */
+export function storySlug(title: string, keyword = '', maxWords = 8): string {
+  const words = (s: string) =>
+    (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/['’]s\b/g, '')
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w && !SLUG_STOP.has(w));
+  const out: string[] = [];
+  for (const w of [...words(keyword), ...words(title)]) {
+    if (out.length >= maxWords) break;
+    if (!out.includes(w)) out.push(w);
+  }
+  let slug = out.join('-');
+  while (slug.length > 70 && out.length > 3) {
+    out.pop();
+    slug = out.join('-');
+  }
+  return slug;
+}
+
 export function isValidSlug(slug: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length >= 8 && slug.length <= 80 && !RESERVED_SLUGS.has(slug);
 }
