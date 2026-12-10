@@ -38,6 +38,9 @@ export default function Footer() {
           <Link href="/" className="hover:text-blue-400 transition">
             Home
           </Link>
+          <Link href="/elections" className="hover:text-blue-400 transition">
+            Elections Calendar
+          </Link>
           <Link href="/about" className="hover:text-blue-400 transition">
             About Us
           </Link>
