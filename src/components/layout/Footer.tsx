@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import SiteLogo from '@/components/branding/SiteLogo';
+import SocialLinks from '@/components/layout/SocialLinks';
 import { ALL_COUNTRIES, getCountrySlug } from '@/config/countries';
 
 export default function Footer() {
@@ -12,6 +13,8 @@ export default function Footer() {
         <Link href="/" className="inline-block hover:opacity-90 transition">
           <SiteLogo variant="dark" className="h-12 sm:h-14 w-auto mx-auto" />
         </Link>
+
+        <SocialLinks tone="dark" />
 
         {/* Section pages: Nigeria, Africa, World (crawlable links for Google). */}
         <nav aria-labelledby="footer-sections" className="space-y-2">

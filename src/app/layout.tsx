@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     locale: 'en_GB',
     images: [{ url: DEFAULT_OG_IMAGE }],
   },
-  twitter: { card: 'summary_large_image' },
+  twitter: { card: 'summary_large_image', site: '@voxpolis' },
   robots: {
     index: true,
     follow: true,

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import LiveFeed from '@/components/feed/LiveFeed';
 import { getFeatured, getLatestForCountry } from '@/lib/articles';
 import { ArticleData } from '@/lib/news';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +58,7 @@ export default async function HomePage() {
         logo: { '@type': 'ImageObject', url: `${SITE_URL}/voxpolis-icon.png` },
         correctionsPolicy: `${SITE_URL}/corrections`,
         publishingPrinciples: `${SITE_URL}/about`,
+        sameAs: [SOCIAL.x.url, SOCIAL.facebook.url],
       },
       {
         '@type': 'WebSite',
