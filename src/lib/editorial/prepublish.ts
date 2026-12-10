@@ -141,7 +141,7 @@ export function checkStory(a: CheckInput): CheckResult {
   }
   parts.push({ field: 'watch', text: a.what_to_watch || a.what_next || '', news: true, sentences: true });
 
-  const bodyParts = parts.filter((p) => p.field === 'lead' || p.field.startsWith('sec:') || p.field === 'content' || p.field === 'analysis');
+  const bodyParts = parts.filter((p) => p.field === 'lead' || p.field.startsWith('sec:') || p.field === 'content' || p.field === 'analysis' || p.field === 'watch');
   const words = bodyParts.map((p) => p.text).join(' ').split(/\s+/).filter(Boolean).length;
   const hasAnalysis = flexible ? sections.some((s) => s.kind === 'analysis') : !!(a.analysis || '').trim();
   const firstField = flexible ? 'lead' : 'content';
@@ -149,7 +149,18 @@ export function checkStory(a: CheckInput): CheckResult {
   const own = a.origin === 'editor';
 
   // --- Whole story ---
-  if (words < 200) items.push({ level: 'stop', field: firstField, text: `The story is only ${words} words. Add facts from the original report, or discard it.` });
+  if (own) {
+    // Short news is allowed (breaking stories, brief updates); only near-empty stories are blocked.
+    if (words < 100) items.push({ level: 'stop', field: firstField, text: `The story is only ${words} words. Add at least the key facts: who, what, when, where and why it matters.` });
+    else if (words < 300)
+      items.push({
+        level: 'check',
+        field: firstField,
+        text: `Short story (${words} words). Fine for a brief update; add context or background if you have it.`,
+        how: 'Google and AdSense prefer stories that add something useful. A few short updates are normal for a news site; most stories should explain why the news matters.',
+        key: 'short:ok',
+      });
+  } else if (words < 200) items.push({ level: 'stop', field: firstField, text: `The story is only ${words} words. Add facts from the original report, or discard it.` });
   // Stale news: only for drafts that aren't published yet, and only as a reminder (amber), never a block.
   const ageH = (Date.now() - new Date(a.created_at).getTime()) / 3600_000;
   if (a.review_status !== 'approved' && ageH > 72)
