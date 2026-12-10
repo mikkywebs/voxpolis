@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { articlePath, toSlug } from '@/lib/paths';
+import { articlePath, storySlug } from '@/lib/paths';
 import { ALL_COUNTRIES, getCountryByCode, getCountrySlug } from '@/config/countries';
 import { checkStory, CheckItem } from '@/lib/editorial/prepublish';
 import { KNOWN_SOURCES, sourceNameFor } from '@/lib/sourceNames';
@@ -194,7 +194,7 @@ function Editor() {
 
   // Web address follows the headline until you edit it (drafts only).
   useEffect(() => {
-    if (!slugTouched && status !== 'approved') set({ slug: toSlug(f.keyword && !f.title.toLowerCase().includes(f.keyword.toLowerCase()) ? `${f.keyword} ${f.title}` : f.title, 60) });
+    if (!slugTouched && status !== 'approved') set({ slug: storySlug(f.title, f.keyword) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.title, f.keyword, slugTouched, status]);
 

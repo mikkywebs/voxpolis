@@ -161,7 +161,14 @@ export function checkStory(a: CheckInput): CheckResult {
       key: `stale:${a.created_at.slice(0, 10)}`,
     });
   if (own) {
-    // nothing: your own stories don't need an outside report
+    if (!(a.sources?.length || a.source_url?.startsWith('http')))
+      items.push({
+        level: 'check',
+        field: 'sources',
+        text: 'No sources listed. Add the link to the statement, document or report this story is based on.',
+        how: 'Readers and Google trust stories that show where the facts came from. If the story is entirely your own reporting, press "It\'s correct".',
+        key: 'sources:none',
+      });
   } else if (!(a.sources?.length || a.source_url?.startsWith('http')))
     items.push({ level: 'stop', field: 'sources', text: 'No original report is linked. Every story must credit its source.' });
   else if ((a.sources?.length || 1) === 1) items.push({ level: 'tip', field: 'sources', text: 'Only one outlet is used. Take extra care with names and numbers.' });
@@ -303,6 +310,13 @@ export function checkStory(a: CheckInput): CheckResult {
       key: `photo:${img}`,
     });
   } else if (OWN_STORAGE.test(img)) {
+    if (!credit)
+      items.push({
+        level: 'stop',
+        field: 'photo',
+        text: 'The photo has no credit. Say who took it or where it is from, e.g. "Photo: State House" or "Photo: Voxpolis".',
+        how: 'Every photo needs a credit. If you cannot say where it came from, do not use it: photos copied from news sites can lead to copyright complaints and lost AdSense.',
+      });
     items.push({
       level: 'check',
       field: 'photo',
