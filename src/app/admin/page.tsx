@@ -862,9 +862,9 @@ export default function AdminDashboardPage() {
                   Newsroom
                   <span className="block text-[11px] font-semibold text-gray-400 mt-1">{analyticsData?.stories ? `${analyticsData.stories.drafts} drafts waiting` : 'Drafts, published, archived'}</span>
                 </Link>
-                <Link href="/" target="_blank" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-blue-600 p-4 font-black text-white text-sm">
-                  View the site ↗
-                  <span className="block text-[11px] font-semibold text-gray-400 mt-1">voxpolis.app</span>
+                <Link href="/admin/elections" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-blue-600 p-4 font-black text-white text-sm">
+                  Elections calendar
+                  <span className="block text-[11px] font-semibold text-gray-400 mt-1">Add and update elections</span>
                 </Link>
                 <button type="button" onClick={() => setActiveTab('pages')} className="text-left rounded-2xl bg-slate-900 border border-gray-800 hover:border-blue-600 p-4 font-black text-white text-sm">
                   Site pages
