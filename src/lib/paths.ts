@@ -26,8 +26,10 @@ export function toSlug(text: string, maxLen = 70): string {
 }
 
 const SLUG_STOP = new Set(
-  'a an the of to in on for at by with from as is are was were be been has have had and or but its it that this these those over after before into about says said say will would could should who what when where why how than then so very just also'.split(' ')
+  'a an the of to in on for at by with from as is are was were be been has have had and or but its it that this these those over after before into about says said say will would could should who what when where why how than then so very just also against amid despite ahead towards toward while via upon within'.split(' ')
 );
+// Words that read badly at the end of an address ("…-more-any", "…-past")
+const WEAK_END = new Set('more most any all some many much past new set next last first top big'.split(' '));
 
 /**
  * Short, readable web address from the focus keyword and headline:
@@ -35,7 +37,7 @@ const SLUG_STOP = new Set(
  * never cut in the middle of a word or phrase ending in "of", "the"…
  * e.g. "Tinubu Was President of Chicago State University…" → tinubu-chicago-state-university-president
  */
-export function storySlug(title: string, keyword = '', maxWords = 8): string {
+export function storySlug(title: string, keyword = '', maxWords = 6): string {
   const words = (s: string) =>
     (s || '')
       .toLowerCase()
@@ -51,12 +53,8 @@ export function storySlug(title: string, keyword = '', maxWords = 8): string {
     if (out.length >= maxWords) break;
     if (!out.includes(w)) out.push(w);
   }
-  let slug = out.join('-');
-  while (slug.length > 70 && out.length > 3) {
-    out.pop();
-    slug = out.join('-');
-  }
-  return slug;
+  while (out.length > 3 && (out.join('-').length > 70 || WEAK_END.has(out[out.length - 1]))) out.pop();
+  return out.join('-');
 }
 
 /**
@@ -69,7 +67,7 @@ export function tidySlug(slug: string): string {
     if (!out.includes(w) || /^\d+$/.test(w)) out.push(w);
   }
   while (out.length > 8) out.pop();
-  while (out.length > 3 && SLUG_STOP.has(out[out.length - 1])) out.pop();
+  while (out.length > 3 && (SLUG_STOP.has(out[out.length - 1]) || WEAK_END.has(out[out.length - 1]))) out.pop();
   return out.join('-');
 }
 
