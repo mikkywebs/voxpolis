@@ -1,4 +1,4 @@
-import { storySlug } from '@/lib/paths';
+import { storySlug, tidySlug } from '@/lib/paths';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -253,7 +253,7 @@ export async function POST(req: NextRequest) {
     }
     // Web address: editable while it's a draft; locked once published (changing live addresses hurts ranking).
     if (typeof f.slug === 'string' && f.slug.trim() && f.slug.trim() !== current.slug) {
-      const slug = f.slug.trim().toLowerCase();
+      const slug = tidySlug(f.slug.trim());
       if (current.review_status === 'approved') return NextResponse.json({ error: 'The web address of a published story cannot be changed.' }, { status: 400 });
       if (!isValidSlug(slug)) return NextResponse.json({ error: 'Web address: use 8-80 lowercase letters, numbers and hyphens only.' }, { status: 400 });
       const { data: taken } = await supabaseAdmin.from('articles').select('id').or(`slug.eq.${slug},previous_slug.eq.${slug}`).neq('id', id).limit(1);

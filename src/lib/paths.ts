@@ -59,6 +59,20 @@ export function storySlug(title: string, keyword = '', maxWords = 8): string {
   return slug;
 }
 
+/**
+ * Safety net for any web address that reaches the server (even from an old editor tab):
+ * removes repeated words, drops filler words at the end ("…-of", "…-by") and keeps at most 8 words.
+ */
+export function tidySlug(slug: string): string {
+  const out: string[] = [];
+  for (const w of (slug || '').toLowerCase().split('-').filter(Boolean)) {
+    if (!out.includes(w) || /^\d+$/.test(w)) out.push(w);
+  }
+  while (out.length > 8) out.pop();
+  while (out.length > 3 && SLUG_STOP.has(out[out.length - 1])) out.pop();
+  return out.join('-');
+}
+
 export function isValidSlug(slug: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length >= 8 && slug.length <= 80 && !RESERVED_SLUGS.has(slug);
 }
