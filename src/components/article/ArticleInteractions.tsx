@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import EmojiReactions from '@/components/article/EmojiReactions';
+import SocialLinks from '@/components/layout/SocialLinks';
 import SocialShareButtons from '@/components/article/SocialShareButtons';
 import PollSection from '@/components/article/PollSection';
 import { CommentInputForm, CommentList, CommentItem } from '@/components/article/CommentSection';
@@ -80,9 +81,12 @@ export default function ArticleInteractions({ part, articleId, slug, title, dek,
 
   if (part === 'top') {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-y border-gray-200 dark:border-gray-800 py-3">
-        <EmojiReactions articleId={articleId} slug={slug} />
-        <SocialShareButtons title={title} slug={slug} path={path} />
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-y border-gray-200 dark:border-gray-800 py-3">
+          <EmojiReactions articleId={articleId} slug={slug} />
+          <SocialShareButtons title={title} slug={slug} path={path} />
+        </div>
+        <SocialLinks />
       </div>
     );
   }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import ArticleChrome from '@/components/article/ArticleChrome';
 import Footer from '@/components/layout/Footer';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import SocialLinks from '@/components/layout/SocialLinks';
 
 export const revalidate = 600;
 
@@ -70,6 +71,12 @@ export default async function ContactPage() {
             </li>
           ))}
         </ul>
+
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 space-y-2 text-center">
+          <h2 className="text-lg font-black">Follow us</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400">New stories and explainers, every day.</p>
+          <SocialLinks label={false} />
+        </div>
 
         <p className="text-sm text-gray-600 dark:text-gray-400">
           Read how we work in <Link href="/how-we-report" className="text-blue-600 dark:text-blue-400 underline">How we report</Link> and our{' '}

@@ -2,6 +2,12 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.voxpolis.app').replace(/\/$/, '');
 export const SITE_NAME = 'Voxpolis';
 export const SITE_TAGLINE = 'Political news, explained';
+
+/** Official Voxpolis social accounts (footer, contact page, stories, and Google's knowledge panel via sameAs). */
+export const SOCIAL = {
+  x: { name: 'X', handle: '@voxpolis', url: 'https://x.com/voxpolis' },
+  facebook: { name: 'Facebook', handle: 'Voxpolis', url: 'https://www.facebook.com/voxpolis' },
+};
 export const SITE_DESCRIPTION =
   'Voxpolis explains the day’s political news from Nigeria, Africa and the world in clear, original reporting: what happened, why it matters, and what comes next.';
 export const DEFAULT_OG_IMAGE = '/breaking-news-banner.png';
