@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { Source_Serif_4 } from 'next/font/google';
+
+// Reading font for story text: self-hosted by Next.js (no request to Google from readers' browsers).
+const readingFont = Source_Serif_4({ subsets: ['latin'], display: 'swap', variable: '--font-reading', weight: ['400', '600', '700'], style: ['normal', 'italic'] });
 import CookieConsentBanner from '@/components/layout/CookieConsentBanner';
 import StickyFooterAd from '@/components/layout/StickyFooterAd';
 import ScrollToTopButton from '@/components/layout/ScrollToTopButton';
@@ -51,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const monetag = getMonetag();
 
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en" className={`scroll-smooth ${readingFont.variable}`}>
       <head>
         {/* News typeface loaded by the browser (not at build time, so a font-server hiccup can never fail a deploy). */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />

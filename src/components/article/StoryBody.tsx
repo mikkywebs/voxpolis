@@ -6,7 +6,8 @@ import { ArticleData } from '@/lib/news';
  * Flexible story body (editorial v3): the shape follows the news.
  * Opening paragraphs, then story-specific sections; the analysis section is clearly signposted.
  */
-const P = 'text-[17px] sm:text-[19px] leading-8 text-gray-800 dark:text-gray-200';
+// Story text: larger, comfortable line height, near-black for contrast (Source Serif 4).
+const P = 'text-[19px] sm:text-[21px] leading-[1.75] text-gray-900 dark:text-gray-100 tracking-[0.003em]';
 
 function paras(text?: string) {
   return (text || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -21,7 +22,7 @@ type ReadAlso = { title: string; href: string } | null | undefined;
 function ReadAlsoBox({ item }: { item: NonNullable<ReadAlso> }) {
   return (
     <aside aria-label="Read also" className="not-prose font-sans border-l-4 border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 rounded-r-lg px-4 py-3">
-      <a href={item.href} className="group block text-[15px] sm:text-base leading-snug">
+      <a href={item.href} className="group block text-[16px] sm:text-[18px] leading-snug">
         <span className="font-black uppercase tracking-wider text-blue-700 dark:text-blue-400 text-xs sm:text-[13px] mr-2">Read also:</span>
         <span className="font-bold text-gray-900 dark:text-white group-hover:underline underline-offset-2">{item.title}</span>
       </a>
@@ -57,11 +58,11 @@ export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData;
   ];
 
   return (
-    <div className="space-y-8 font-serif">
+    <div className="space-y-8 font-serif [font-family:var(--font-reading),Georgia,serif] [text-rendering:optimizeLegibility]">
       {keyPoints.length > 0 && (
         <section aria-labelledby="at-a-glance" className="rounded-xl bg-slate-100/80 dark:bg-slate-900 p-5 sm:p-6 font-sans">
           <h2 id="at-a-glance" className="text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-300 mb-3">At a glance</h2>
-          <ul className="space-y-2 list-disc pl-5 text-[15px] sm:text-base leading-relaxed text-gray-800 dark:text-gray-200">
+          <ul className="space-y-2 list-disc pl-5 text-[17px] sm:text-[18px] leading-relaxed text-gray-800 dark:text-gray-200">
             {keyPoints.map((k, i) => (
               <li key={i}>{k}</li>
             ))}
@@ -70,10 +71,10 @@ export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData;
       )}
 
       {lead.length > 0 && (
-        <div className="space-y-5">
+        <div className="space-y-6">
           {lead.map((p, i) => (
             <Fragment key={i}>
-              <p className={P}>{p}</p>
+              <p className={i === 0 ? `${P} sm:text-[22px] font-semibold text-gray-950 dark:text-white` : P}>{p}</p>
               {i === raInLead && readAlso && <ReadAlsoBox item={readAlso} />}
             </Fragment>
           ))}
@@ -90,7 +91,7 @@ export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData;
             </summary>
             <ol className={`mt-3 grid gap-x-6 gap-y-1.5 ${toc.length >= 4 ? 'sm:grid-cols-2' : ''}`}>
               {toc.map((t, i) => (
-                <li key={t.id} className="flex gap-2 text-[15px] leading-snug">
+                <li key={t.id} className="flex gap-2 text-[16px] sm:text-[17px] leading-snug">
                   <span className="w-5 shrink-0 text-right font-bold tabular-nums text-blue-600 dark:text-blue-400">{i + 1}.</span>
                   <a href={`#${t.id}`} className="text-gray-800 dark:text-gray-200 hover:text-blue-700 dark:hover:text-blue-300 hover:underline underline-offset-2">
                     {t.label}
@@ -119,10 +120,10 @@ export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData;
                   Analysis
                 </span>
               )}
-              <h2 id={`h-${i}`} className="text-2xl sm:text-[26px] leading-tight font-semibold text-gray-900 dark:text-white">
+              <h2 id={`h-${i}`} className="font-sans text-[24px] sm:text-[28px] leading-tight font-extrabold tracking-tight text-gray-900 dark:text-white pt-2">
                 {s.heading}
               </h2>
-              <div className="space-y-5">
+              <div className="space-y-6">
                 {s.paragraphs.map((p, j) => (
                   <Fragment key={j}>
                     <p className={P}>{p}</p>
@@ -139,7 +140,7 @@ export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData;
 
       {a.what_to_watch && (
         <p id="what-to-watch" className={`${P} scroll-mt-24`}>
-          <strong className="font-sans text-[15px] text-gray-900 dark:text-white">What to watch: </strong>
+          <strong className="font-sans text-[17px] sm:text-[18px] text-gray-900 dark:text-white">What to watch: </strong>
           {a.what_to_watch}
         </p>
       )}
