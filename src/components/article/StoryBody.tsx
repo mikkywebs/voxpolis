@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import AdSlot from '@/components/article/AdSlot';
 import { ArticleData } from '@/lib/news';
 
@@ -15,11 +16,31 @@ function slugId(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 }
 
-export default function StoryBody({ a, adsAllowed }: { a: ArticleData; adsAllowed: boolean }) {
+type ReadAlso = { title: string; href: string } | null | undefined;
+
+function ReadAlsoBox({ item }: { item: NonNullable<ReadAlso> }) {
+  return (
+    <aside aria-label="Read also" className="not-prose font-sans border-l-4 border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 rounded-r-lg px-4 py-3">
+      <a href={item.href} className="group block text-[15px] sm:text-base leading-snug">
+        <span className="font-black uppercase tracking-wider text-blue-700 dark:text-blue-400 text-xs sm:text-[13px] mr-2">Read also:</span>
+        <span className="font-bold text-gray-900 dark:text-white group-hover:underline underline-offset-2">{item.title}</span>
+      </a>
+    </aside>
+  );
+}
+
+export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData; adsAllowed: boolean; readAlso?: ReadAlso }) {
   const lead = paras(a.lead);
   const sections = (a.sections || []).filter((s) => s.paragraphs?.length);
   const keyPoints = (a.key_points || []).filter(Boolean);
   const midAfter = Math.max(0, Math.floor(sections.length / 2) - 1); // ad between sections, not inside them
+
+  // "Read also" goes near the middle, never right next to the mid-article ad:
+  // long stories after the first section; otherwise inside the opening paragraphs or the first section.
+  const raAfterSection = readAlso && sections.length >= 4 ? 0 : -1;
+  const raInLead = readAlso && raAfterSection < 0 && lead.length >= 3 ? Math.ceil(lead.length / 2) - 1 : -1;
+  const raInFirstSection = readAlso && raAfterSection < 0 && raInLead < 0 && sections.length > 0 && sections[0].paragraphs.length >= 2 ? 0 : -1;
+  const raAfterLead = readAlso && raAfterSection < 0 && raInLead < 0 && raInFirstSection < 0;
 
   // Unique anchor for each subheading (two identical headings get -2, -3…)
   const used = new Map<string, number>();
@@ -51,10 +72,12 @@ export default function StoryBody({ a, adsAllowed }: { a: ArticleData; adsAllowe
       {lead.length > 0 && (
         <div className="space-y-5">
           {lead.map((p, i) => (
-            <p key={i} className={P}>
-              {p}
-            </p>
+            <Fragment key={i}>
+              <p className={P}>{p}</p>
+              {i === raInLead && readAlso && <ReadAlsoBox item={readAlso} />}
+            </Fragment>
           ))}
+          {raAfterLead && readAlso && <ReadAlsoBox item={readAlso} />}
         </div>
       )}
 
@@ -101,13 +124,15 @@ export default function StoryBody({ a, adsAllowed }: { a: ArticleData; adsAllowe
               </h2>
               <div className="space-y-5">
                 {s.paragraphs.map((p, j) => (
-                  <p key={j} className={P}>
-                    {p}
-                  </p>
+                  <Fragment key={j}>
+                    <p className={P}>{p}</p>
+                    {i === raInFirstSection && j === 0 && readAlso && <ReadAlsoBox item={readAlso} />}
+                  </Fragment>
                 ))}
               </div>
             </section>
-            {i === midAfter && sections.length > 1 && <AdSlot slotLocation="mid_article" isAllowed={adsAllowed} />}
+            {i === raAfterSection && readAlso && <ReadAlsoBox item={readAlso} />}
+            {i === midAfter && i !== raAfterSection && sections.length > 1 && <AdSlot slotLocation="mid_article" isAllowed={adsAllowed} />}
           </div>
         );
       })}
