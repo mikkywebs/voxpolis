@@ -105,7 +105,10 @@ export default async function ArticlePage({ params }: Props) {
   const a = await load(params.countrySlug, params.slug);
   const country = getCountryByCode(a.country_code);
   const countryPath = `/${getCountrySlug(country)}`;
-  const related = await getRelated(a, 2);
+  // Most related story goes inline as "Read also"; the next two go in "Read next" at the end.
+  const relatedAll = await getRelated(a, 3);
+  const readAlso = relatedAll[0] ? { title: relatedAll[0].title, href: articlePath(relatedAll[0]) } : null;
+  const related = relatedAll.slice(1, 3);
 
   const body = paragraphs(a.content);
   const analysis = realAnalysis(a);
@@ -212,7 +215,7 @@ export default async function ArticlePage({ params }: Props) {
             )}
 
             {a.sections && a.sections.length + (a.lead ? 1 : 0) > 0 ? (
-              <StoryBody a={a} adsAllowed={approved} />
+              <StoryBody a={a} adsAllowed={approved} readAlso={readAlso} />
             ) : (
               <>
             {keyPoints.length > 0 && (
