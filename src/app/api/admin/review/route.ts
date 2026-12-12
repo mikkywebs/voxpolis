@@ -233,7 +233,7 @@ export async function POST(req: NextRequest) {
   if (action === 'save' || action === 'approve') {
     const title = clean(f.title, 160);
     const dek = clean(f.dek, 400);
-    const content = clean(f.content, 20000);
+    const content = clean(f.content, 100000);
     const analysis = clean(f.analysis, 8000);
     if (title !== undefined) {
       if (title.length < 20) return NextResponse.json({ error: 'Headline is too short.' }, { status: 400 });
@@ -261,21 +261,26 @@ export async function POST(req: NextRequest) {
       update.slug = slug;
     }
     // Flexible structure (v3): opening paragraphs, story-specific sections, what to watch.
-    if (typeof f.lead === 'string') update.lead = clean(f.lead, 4000);
+    // Generous limits, and never cut silently: if a story is ever too long, say so instead of dropping text.
+    const LIMITS = { lead: 20000, sections: 40, paragraphs: 80, watch: 4000 };
+    if (typeof f.lead === 'string') {
+      if (f.lead.trim().length > LIMITS.lead) return NextResponse.json({ error: `The opening part is too long (over ${LIMITS.lead.toLocaleString()} characters). Move some of it under a subheading.` }, { status: 400 });
+      update.lead = clean(f.lead, LIMITS.lead);
+    }
     if (Array.isArray(f.sections)) {
       const KINDS = ['report', 'response', 'context', 'analysis', 'reaction', 'numbers'];
       const sections = f.sections
         .map((x: any) => ({
-          heading: clean(x?.heading, 120) || '',
+          heading: clean(x?.heading, 200) || '',
           kind: KINDS.includes(x?.kind) ? x.kind : 'report',
           paragraphs: (typeof x?.text === 'string' ? x.text : Array.isArray(x?.paragraphs) ? x.paragraphs.join('\n\n') : '')
             .split(/\n\s*\n/)
             .map((p: string) => p.trim())
-            .filter(Boolean)
-            .slice(0, 12),
+            .filter(Boolean),
         }))
-        .filter((x: any) => x.paragraphs.length > 0)
-        .slice(0, 8);
+        .filter((x: any) => x.paragraphs.length > 0);
+      if (sections.length > LIMITS.sections) return NextResponse.json({ error: `Too many subheadings (${sections.length}). The limit is ${LIMITS.sections}.` }, { status: 400 });
+      if (sections.some((x: any) => x.paragraphs.length > LIMITS.paragraphs)) return NextResponse.json({ error: `One section has more than ${LIMITS.paragraphs} paragraphs. Split it with another subheading.` }, { status: 400 });
       if (sections.some((x: any) => !x.heading)) return NextResponse.json({ error: 'Every section needs a subheading.' }, { status: 400 });
       update.sections = sections;
       // Keep the plain-text copies in step (search, older pages, checks).
@@ -285,7 +290,8 @@ export async function POST(req: NextRequest) {
       update.ai_analysis = update.analysis;
     }
     if (typeof f.what_to_watch === 'string') {
-      update.what_to_watch = clean(f.what_to_watch, 600) || null;
+      if (f.what_to_watch.trim().length > LIMITS.watch) return NextResponse.json({ error: `"What to watch" is too long (over ${LIMITS.watch.toLocaleString()} characters).` }, { status: 400 });
+      update.what_to_watch = clean(f.what_to_watch, LIMITS.watch) || null;
       update.what_next = update.what_to_watch;
     }
     const bg = clean(f.background, 2000);
