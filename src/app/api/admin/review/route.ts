@@ -1,4 +1,5 @@
 import { storySlug, tidySlug } from '@/lib/paths';
+import { sendStoryPush } from '@/lib/push';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -22,7 +23,7 @@ export const maxDuration = 60;
  */
 
 const FIELDS =
-  'id, slug, title, dek, snippet, key_points, content, analysis, ai_analysis, background, what_next, country_code, source_name, source_url, importance, original_image_url, image_credit, image_page_url, created_at, review_status, reviewed_by, reviewed_at, story_type, lead, sections, what_to_watch, sources, source_facts, meta_description, checked_items, new_reports_at, fidelity, origin, category, editorial_version, updated_at, seo_title, focus_keyword, image_alt, tags, image_license, is_featured, featured_at, secondary_keywords';
+  'id, slug, title, dek, snippet, key_points, content, analysis, ai_analysis, background, what_next, country_code, source_name, source_url, importance, original_image_url, image_credit, image_page_url, created_at, review_status, reviewed_by, reviewed_at, story_type, lead, sections, what_to_watch, sources, source_facts, meta_description, checked_items, new_reports_at, fidelity, origin, category, editorial_version, updated_at, seo_title, focus_keyword, image_alt, tags, image_license, is_featured, featured_at, secondary_keywords, pushed_at, push_sent';
 
 export async function GET(req: NextRequest) {
   const auth = await verifyAdmin(req);
@@ -229,6 +230,7 @@ export async function POST(req: NextRequest) {
 
   const update: Record<string, any> = { updated_at: new Date().toISOString() };
   const f = body?.fields || {};
+  let pushedTo: number | null = null;
 
   if (action === 'save' || action === 'approve') {
     const title = clean(f.title, 160);
@@ -396,6 +398,24 @@ export async function POST(req: NextRequest) {
       .update({ review_status: 'approved', reviewed_at: new Date().toISOString(), reviewed_by: auth.name })
       .eq('id', id);
     if (pubErr) return NextResponse.json({ error: pubErr.message }, { status: 500 });
+
+    // News alert: only when the editor ticked it, and only once per story.
+    if (f.send_push === true && saved && !(saved as any).pushed_at) {
+      try {
+        const s: any = saved;
+        const n = await sendStoryPush({
+          title: s.title,
+          body: String(s.dek || s.meta_description || s.snippet || '').slice(0, 140),
+          url: articlePath({ slug: s.slug, country_code: s.country_code }),
+          section: s.country_code,
+          image: s.original_image_url,
+        });
+        await supabaseAdmin.from('articles').update({ pushed_at: new Date().toISOString(), push_sent: n }).eq('id', id);
+        pushedTo = n;
+      } catch (e) {
+        console.error('push failed', e);
+      }
+    }
   }
 
   // Refresh the public pages that show this story.
@@ -410,5 +430,5 @@ export async function POST(req: NextRequest) {
     revalidatePath('/sitemap.xml');
   } catch {}
 
-  return NextResponse.json({ ok: true, action, slug: current.slug });
+  return NextResponse.json({ ok: true, action, slug: current.slug, pushedTo });
 }

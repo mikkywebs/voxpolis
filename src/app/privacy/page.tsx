@@ -33,6 +33,7 @@ export default function PrivacyPage() {
             <li><strong>What you post:</strong> comments, poll votes and reactions, linked to your account.</li>
             <li><strong>Reading statistics:</strong> how many times each story is read. We use this to see which stories readers find useful.</li>
             <li><strong>If you email us:</strong> your email address and what you send.</li>
+            <li><strong>If you turn on news alerts:</strong> the technical address your browser gives us for notifications and the sections you chose. No name or email. Turn alerts off any time on the <Link href="/alerts" className="text-blue-600 dark:text-blue-400 underline">Alerts page</Link> or in your browser settings.</li>
             <li><strong>Approximate location for the weather box:</strong> our host tells us roughly which city your connection comes from, so we can show your local weather. It is used only for that and is not stored.</li>
           </ul>
         </section>
