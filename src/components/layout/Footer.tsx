@@ -44,6 +44,9 @@ export default function Footer() {
           <Link href="/elections" className="hover:text-blue-400 transition">
             Elections Calendar
           </Link>
+          <Link href="/alerts" className="hover:text-blue-400 transition">
+            News Alerts
+          </Link>
           <Link href="/about" className="hover:text-blue-400 transition">
             About Us
           </Link>

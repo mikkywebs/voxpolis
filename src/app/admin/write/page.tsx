@@ -76,7 +76,7 @@ function Editor() {
 
   const [id, setId] = useState(idParam);
   const [status, setStatus] = useState<'new' | 'pending' | 'approved' | 'archived' | 'rejected'>('new');
-  const [meta, setMeta] = useState({ created_at: new Date().toISOString(), updated_at: '', origin: 'editor', editorial_version: 3, fidelity: null as any, source_facts: null as any, sources: [] as any[], source_url: '', new_reports_at: null as string | null, key_points: [] as string[] });
+  const [meta, setMeta] = useState({ created_at: new Date().toISOString(), updated_at: '', origin: 'editor', editorial_version: 3, fidelity: null as any, source_facts: null as any, sources: [] as any[], source_url: '', new_reports_at: null as string | null, key_points: [] as string[], pushed_at: null as string | null, push_sent: null as number | null });
   const [checked, setChecked] = useState<string[]>([]);
   const kinds = useRef(new Map<string, string>());
 
@@ -99,6 +99,7 @@ function Editor() {
     keyword: '',
     featured: false,
     extraKw: '',
+    sendPush: false,
   });
   const [slugTouched, setSlugTouched] = useState(!!idParam);
   const [sources, setSources] = useState<{ name: string; url: string }[]>([]);
@@ -156,6 +157,7 @@ function Editor() {
         keyword: a.focus_keyword || '',
         featured: !!a.is_featured,
         extraKw: (a.secondary_keywords || []).join(', '),
+        sendPush: false,
       });
       setSources(Array.isArray(a.sources) ? a.sources.map((x: any) => ({ name: x.name || '', url: x.url || '' })) : []);
       setStatus(a.review_status);
@@ -171,6 +173,8 @@ function Editor() {
         source_url: a.source_url || '',
         new_reports_at: a.new_reports_at,
         key_points: a.key_points || [],
+        pushed_at: a.pushed_at || null,
+        push_sent: a.push_sent ?? null,
       });
     } catch (e: any) {
       setErr(e.message);
@@ -266,6 +270,7 @@ function Editor() {
     sources: cleanSources(),
     is_featured: f.featured,
     secondary_keywords: extraKeywords,
+    send_push: f.sendPush,
   });
 
   const validUrl = (u: string) => /^https?:\/\/[^\s]+\.[^\s]+/.test(u.trim());
@@ -305,14 +310,22 @@ function Editor() {
         setStatus('pending');
         router.replace(`/admin/write?id=${storyId}`);
       }
-      if (action === 'save' || action === 'approve') await call({ id: storyId, action, fields: fields() });
+      let pushedTo: number | null = null;
+      if (action === 'save' || action === 'approve') {
+        const r = await call({ id: storyId, action, fields: fields() });
+        if (typeof r?.pushedTo === 'number') {
+          pushedTo = r.pushedTo;
+          setMeta((m) => ({ ...m, pushed_at: new Date().toISOString(), push_sent: r.pushedTo }));
+          set({ sendPush: false });
+        }
+      }
       else await call({ id: storyId, action });
       const next = action === 'approve' ? 'approved' : action === 'reopen' ? 'pending' : action === 'archive' ? 'archived' : action === 'reject' ? 'rejected' : status === 'new' ? 'pending' : status;
       setStatus(next as any);
       setMeta((m) => ({ ...m, updated_at: new Date().toISOString() }));
       setMsg(
         action === 'approve'
-          ? status === 'approved' ? 'Changes are live.' : 'Published. It is now live on Voxpolis.'
+          ? (status === 'approved' ? 'Changes are live.' : 'Published. It is now live on Voxpolis.') + (pushedTo != null ? ` Alert sent to ${pushedTo} reader${pushedTo === 1 ? '' : 's'}.` : '')
           : action === 'reopen' ? 'Unpublished. It is a draft again.'
           : action === 'archive' ? 'Archived. The link still opens, but Google is told not to index it.'
           : action === 'reject' ? 'Discarded.'
@@ -614,6 +627,21 @@ function Editor() {
                   {busy === 'approve' ? 'Publishing…' : status === 'approved' ? 'Update live story' : 'Publish'}
                 </button>
               </div>
+              {meta.pushed_at ? (
+                <p className="text-xs text-gray-600 dark:text-gray-400 rounded-lg bg-gray-50 dark:bg-gray-800 px-3 py-2">
+                  🔔 Alert sent to {meta.push_sent ?? 0} reader{meta.push_sent === 1 ? '' : 's'} on {new Date(meta.pushed_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.
+                </p>
+              ) : (
+                <label className="flex items-start gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 px-3 py-2 text-sm cursor-pointer">
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 accent-blue-600" checked={f.sendPush} onChange={(e) => set({ sendPush: e.target.checked })} />
+                  <span>
+                    <span className="font-bold">🔔 Send alert to readers</span>
+                    <span className="block text-[11px] text-gray-600 dark:text-gray-400">
+                      Goes out when you press {status === 'approved' ? 'Update live story' : 'Publish'}, to readers following {sectionObj.name}. Big news only: each reader gets at most 3 a day.
+                    </span>
+                  </span>
+                </label>
+              )}
               <label className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2 text-sm cursor-pointer">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 accent-amber-500" checked={f.featured} onChange={(e) => set({ featured: e.target.checked })} />
                 <span>

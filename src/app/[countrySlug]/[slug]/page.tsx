@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import ArticleChrome from '@/components/article/ArticleChrome';
 import ArticleInteractions from '@/components/article/ArticleInteractions';
+import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
 import StoryBody from '@/components/article/StoryBody';
 import Footer from '@/components/layout/Footer';
@@ -213,6 +214,8 @@ export default async function ArticlePage({ params }: Props) {
                 </figcaption>
               </figure>
             )}
+
+            {approved && <AlertsPrompt section={a.country_code} />}
 
             {a.sections && a.sections.length + (a.lead ? 1 : 0) > 0 ? (
               <StoryBody a={a} adsAllowed={approved} readAlso={readAlso} />
