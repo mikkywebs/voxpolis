@@ -146,7 +146,6 @@ export default function NewsroomPage() {
         <ul className="divide-y divide-gray-200 dark:divide-gray-800 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden">
           {shown.map((r) => {
             const reds = r.checks?.items.filter((i) => i.level === 'stop').length || 0;
-            const ambers = r.checks?.items.filter((i) => i.level === 'check').length || 0;
             return (
               <li key={r.id} className="flex gap-3 p-3 hover:bg-gray-50 dark:hover:bg-gray-800/50">
                 {r.original_image_url ? (
@@ -163,12 +162,14 @@ export default function NewsroomPage() {
                     <span className="font-semibold text-gray-700 dark:text-gray-300">{getCountryByCode(r.country_code).name}</span>
                     <span>{when(r.reviewed_at || r.created_at)}</span>
                     {r.origin === 'editor' && <span className="text-blue-700">Your story</span>}
-                    {reds > 0 ? (
-                      <span className="text-red-700 font-bold">{reds} to fix</span>
-                    ) : ambers > 0 ? (
-                      <span className="text-amber-700 font-bold">{ambers} to check</span>
+                    {r.review_status === 'approved' ? (
+                      <span className="text-emerald-700 font-semibold">● Live</span>
+                    ) : reds > 0 ? (
+                      <span className="text-amber-700 font-semibold">
+                        {reds} thing{reds > 1 ? 's' : ''} needed
+                      </span>
                     ) : (
-                      <span className="text-emerald-700 font-bold">Ready</span>
+                      <span className="text-emerald-700 font-semibold">✓ Ready to publish</span>
                     )}
                   </div>
                 </div>
