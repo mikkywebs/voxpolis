@@ -401,7 +401,7 @@ function Editor() {
 
   const Item = ({ i }: { i: CheckItem }) => (
     <li className="flex gap-2 text-xs leading-snug">
-      <span aria-hidden="true" className={`mt-1 h-2 w-2 shrink-0 rounded-full ${i.level === 'stop' ? 'bg-red-600' : i.level === 'check' ? 'bg-amber-500' : 'bg-gray-300'}`} />
+      <span aria-hidden="true" className={`mt-0.5 shrink-0 ${i.level === 'stop' ? 'text-amber-600' : 'text-blue-500'}`}>{i.level === 'stop' ? '●' : '○'}</span>
       <span className="min-w-0">
         {i.text}
         {i.how && (
@@ -596,8 +596,8 @@ function Editor() {
             <div className={card + ' space-y-3'}>
               <div className="flex items-center justify-between">
                 <span className="font-black">Publish</span>
-                <span className={`text-xs font-bold ${reds.length ? 'text-red-700' : ambers.length ? 'text-amber-700' : 'text-emerald-700'}`}>
-                  {reds.length ? `${reds.length} to fix` : ambers.length ? `${ambers.length} to check` : 'Ready'}
+                <span className={`text-xs font-bold ${reds.length ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  {reds.length ? `${reds.length} thing${reds.length > 1 ? 's' : ''} needed` : '✓ Ready to publish'}
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -607,7 +607,7 @@ function Editor() {
                 <button
                   type="button"
                   disabled={!!busy || reds.length > 0}
-                  title={reds.length ? 'Fix the red items first' : undefined}
+                  title={reds.length ? 'Finish the items under "Needed before publishing" first' : undefined}
                   onClick={() => run('approve')}
                   className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-bold disabled:opacity-40"
                 >
@@ -652,10 +652,27 @@ function Editor() {
                   )}
                 </div>
               )}
-              {(reds.length > 0 || ambers.length > 0 || tips.length > 0) && (
-                <ul className="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-3">
-                  {[...reds, ...ambers, ...tips].map((i, n) => <Item key={`${i.field}-${n}`} i={i} />)}
-                </ul>
+              {reds.length > 0 && (
+                <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3">
+                  <p className="text-xs font-bold text-amber-800 dark:text-amber-300 mb-2">Needed before publishing</p>
+                  <ul className="space-y-2">
+                    {reds.map((i, n) => (
+                      <Item key={`r-${i.field}-${n}`} i={i} />
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {ambers.length + tips.length > 0 && (
+                <details className="rounded-lg border border-gray-100 dark:border-gray-800 px-3 py-2">
+                  <summary className="cursor-pointer text-xs font-bold text-gray-600 dark:text-gray-300">
+                    Suggestions ({ambers.length + tips.length}) <span className="font-normal text-gray-400">· optional, never block publishing</span>
+                  </summary>
+                  <ul className="space-y-2 mt-2">
+                    {[...ambers, ...tips].map((i, n) => (
+                      <Item key={`s-${i.field}-${n}`} i={i} />
+                    ))}
+                  </ul>
+                </details>
               )}
             </div>
 
