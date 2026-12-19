@@ -54,7 +54,7 @@ Columnist contributions must be original works (minimum 500 words), factually gr
         </div>
 
         <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
-          <Link href="/news" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+          <Link href="/" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
             ← Back to News
           </Link>
         </div>

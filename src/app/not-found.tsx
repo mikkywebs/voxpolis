@@ -108,7 +108,7 @@ export default function NotFound() {
 
           {/* Global News Card */}
           <Link
-            href="/news"
+            href="/"
             className="p-5 rounded-2xl bg-slate-900 border border-gray-800 hover:border-purple-500/60 transition group flex flex-col justify-between"
           >
             <div>

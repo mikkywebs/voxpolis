@@ -1,5 +1,6 @@
 import { cache } from 'react';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+// Public pages read through a cache-friendly client (see public-read.ts).
+import { supabasePublicRead as supabaseAdmin } from '@/lib/supabase/public-read';
 import { ArticleData } from '@/lib/news';
 import { decodeAllHtmlEntities } from '@/lib/news-rewriter';
 import { cleanTitle, isUsablePhoto } from '@/lib/site';
@@ -10,7 +11,10 @@ import { cleanTitle, isUsablePhoto } from '@/lib/site';
  */
 
 // '*' keeps this working whether or not the editorial migration has been applied.
-const LIST_COLUMNS = '*';
+// Every column a page uses, without the editor-only ones (source facts, accuracy-check results, checklist ticks),
+// which made story lists too big for the page cache (2 MB limit).
+const LIST_COLUMNS =
+  'id,slug,title,snippet,content,ai_analysis,read_also_article_id,affiliate_link_url,affiliate_link_label,country_code,language,category,image_mode,original_image_url,ai_image_url,source_name,source_url,is_breaking,tags,views_count,total_reading_time_seconds,created_at,updated_at,dek,key_points,analysis,background,what_next,seo_title,meta_description,importance,actors,source_published_at,word_count,editorial_version,status,image_credit,image_license,image_page_url,review_status,reviewed_at,reviewed_by,previous_slug,story_type,lead,sections,what_to_watch,sources,origin,focus_keyword,image_alt,is_featured,featured_at,secondary_keywords';
 
 function rowToArticle(r: any): ArticleData {
   return {
@@ -60,6 +64,27 @@ function rowToArticle(r: any): ArticleData {
     meta_description: r.meta_description || undefined,
     importance: r.importance ?? undefined,
     source_published_at: r.source_published_at || undefined,
+  };
+}
+
+/**
+ * The light version of a story for cards and lists (homepage, section pages): everything a card shows,
+ * without the story text. Sending full stories to the browser made the homepage ~900 KB.
+ */
+export function toCard(a: ArticleData): ArticleData {
+  return {
+    ...a,
+    content: '',
+    ai_analysis: '',
+    lead: undefined,
+    sections: undefined,
+    analysis: undefined,
+    background: undefined,
+    what_next: undefined,
+    what_to_watch: undefined,
+    key_points: undefined,
+    sources: undefined,
+    meta_description: undefined,
   };
 }
 

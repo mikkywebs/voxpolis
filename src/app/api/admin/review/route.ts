@@ -1,10 +1,12 @@
 import { storySlug, tidySlug } from '@/lib/paths';
 import { sendStoryPush } from '@/lib/push';
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { STORIES_TAG } from '@/lib/supabase/public-read';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { verifyAdmin } from '@/lib/admin/auth';
 import { getCountryByCode, getCountrySlug, isCoveredCountry } from '@/config/countries';
+import { notifyIndexNow } from '@/lib/indexnow';
 import { articlePath, isValidSlug, toSlug } from '@/lib/paths';
 import { verifyArticle } from '@/lib/editorial/verify';
 import { autoFixStory } from '@/lib/editorial/autofix';
@@ -420,6 +422,7 @@ export async function POST(req: NextRequest) {
 
   // Refresh the public pages that show this story.
   try {
+    revalidateTag(STORIES_TAG); // clears cached story reads used by every public page
     revalidatePath(articlePath({ slug: update.slug || current.slug, country_code: current.country_code }));
     if (update.country_code) {
       revalidatePath(articlePath({ slug: update.slug || current.slug, country_code: update.country_code }));
@@ -430,5 +433,19 @@ export async function POST(req: NextRequest) {
     revalidatePath('/sitemap.xml');
   } catch {}
 
-  return NextResponse.json({ ok: true, action, slug: current.slug, pushedTo });
+  // Tell Bing & co. straight away when a live story is published, changed or taken down.
+  let indexnow: string | undefined;
+  const wasLive = current.review_status === 'approved';
+  if (action === 'approve' || (wasLive && ['save', 'reject', 'archive', 'reopen', 'remove_photo'].includes(action))) {
+    const oldPath = articlePath({ slug: current.slug, country_code: current.country_code });
+    const newPath = articlePath({ slug: update.slug || current.slug, country_code: update.country_code || current.country_code });
+    indexnow = await notifyIndexNow([
+      newPath,
+      oldPath !== newPath ? oldPath : '',
+      `/${getCountrySlug(getCountryByCode(update.country_code || current.country_code))}`,
+      '/',
+    ]);
+  }
+
+  return NextResponse.json({ ok: true, action, slug: current.slug, pushedTo, indexnow });
 }
