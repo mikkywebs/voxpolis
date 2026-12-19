@@ -4,7 +4,8 @@ import { getFeatured, getLatestForCountry, toCard } from '@/lib/articles';
 import { ArticleData } from '@/lib/news';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
+// Same page for every visitor: cached, refreshed every 2 minutes and at once when the editor publishes.
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} | Political News Explained — Nigeria, Africa & the World` },

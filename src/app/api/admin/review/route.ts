@@ -1,7 +1,8 @@
 import { storySlug, tidySlug } from '@/lib/paths';
 import { sendStoryPush } from '@/lib/push';
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { STORIES_TAG } from '@/lib/supabase/public-read';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { verifyAdmin } from '@/lib/admin/auth';
 import { getCountryByCode, getCountrySlug, isCoveredCountry } from '@/config/countries';
@@ -421,6 +422,7 @@ export async function POST(req: NextRequest) {
 
   // Refresh the public pages that show this story.
   try {
+    revalidateTag(STORIES_TAG); // clears cached story reads used by every public page
     revalidatePath(articlePath({ slug: update.slug || current.slug, country_code: current.country_code }));
     if (update.country_code) {
       revalidatePath(articlePath({ slug: update.slug || current.slug, country_code: update.country_code }));
