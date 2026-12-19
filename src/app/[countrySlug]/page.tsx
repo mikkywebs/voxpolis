@@ -8,6 +8,12 @@ import { SITE_NAME, SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE } from '@/lib/site';
 
 export const revalidate = 300;
 
+// Built once per section (Nigeria, Africa, World), then served from cache and refreshed every 5 minutes
+// or at once when the editor publishes. Other addresses (old country pages) are handled on request.
+export function generateStaticParams() {
+  return ALL_COUNTRIES.map((c) => ({ countrySlug: getCountrySlug(c) }));
+}
+
 interface Props {
   params: { countrySlug: string };
 }

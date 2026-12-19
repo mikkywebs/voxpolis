@@ -16,6 +16,12 @@ import { SITE_NAME, SITE_URL, absoluteUrl, truncate } from '@/lib/site';
 
 export const revalidate = 600;
 
+// Stories are built on their first visit, then served from cache (refreshed every 10 minutes,
+// or at once when the editor saves). Returning no paths here is what allows that.
+export function generateStaticParams() {
+  return [];
+}
+
 interface Props {
   params: { countrySlug: string; slug: string };
 }
