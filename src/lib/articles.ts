@@ -63,6 +63,27 @@ function rowToArticle(r: any): ArticleData {
   };
 }
 
+/**
+ * The light version of a story for cards and lists (homepage, section pages): everything a card shows,
+ * without the story text. Sending full stories to the browser made the homepage ~900 KB.
+ */
+export function toCard(a: ArticleData): ArticleData {
+  return {
+    ...a,
+    content: '',
+    ai_analysis: '',
+    lead: undefined,
+    sections: undefined,
+    analysis: undefined,
+    background: undefined,
+    what_next: undefined,
+    what_to_watch: undefined,
+    key_points: undefined,
+    sources: undefined,
+    meta_description: undefined,
+  };
+}
+
 function isPublished(r: any): boolean {
   // rows created before the migration have no status column / null status; rejected stories are never shown
   return (!r?.status || r.status === 'published') && r?.review_status !== 'rejected';

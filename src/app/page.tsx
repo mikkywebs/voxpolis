@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import LiveFeed from '@/components/feed/LiveFeed';
-import { getFeatured, getLatestForCountry } from '@/lib/articles';
+import { getFeatured, getLatestForCountry, toCard } from '@/lib/articles';
 import { ArticleData } from '@/lib/news';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL } from '@/lib/site';
 
@@ -81,9 +81,9 @@ export default async function HomePage() {
       <LiveFeed
         mode="home"
         initialCountryCode="NG"
-        initialArticles={articles}
-        featuredArticles={featured}
-        worldArticles={more}
+        initialArticles={articles.map(toCard)}
+        featuredArticles={featured.map(toCard)}
+        worldArticles={more.map(toCard)}
         heading="Nigeria, Africa and world politics, explained"
         intro="Original reporting on today’s political stories: what happened, why it matters and what comes next."
       />

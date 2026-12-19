@@ -3,8 +3,8 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import LiveFeed from '@/components/feed/LiveFeed';
 import { articlePath } from '@/lib/paths';
 import { ALL_COUNTRIES, CountryConfig, findCountryBySlug, getCountrySlug, formerCountryTarget, sectionOrderFor } from '@/config/countries';
-import { getLatestForCountry } from '@/lib/articles';
-import { SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/site';
+import { getLatestForCountry, toCard } from '@/lib/articles';
+import { SITE_NAME, SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE } from '@/lib/site';
 
 export const revalidate = 300;
 
@@ -30,12 +30,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const articles = await getLatestForCountry(country.code, 12);
   const path = `/${getCountrySlug(country)}`;
   const title = `${country.name} Political News Today: Latest Updates & Analysis`;
-  const lead = articles[0]?.title ? ` Latest: ${articles[0].title}.` : '';
+  // Google shows about 160 characters: keep the description whole, add the latest headline only if it fits.
+  const base = `Original reporting on ${country.name} politics: government, elections, parties and policy, and what each story means.`;
+  const latest = articles[0]?.title ? ` Latest: ${articles[0].title}.` : '';
+  const description = (base + latest).length <= 160 ? base + latest : base;
   return {
     title,
-    description: `Clear, original reporting on ${country.name} politics — government, elections, parties and policy, with what each story means.${lead}`.slice(0, 300),
+    description,
     alternates: { canonical: path },
-    openGraph: { title: `${title} | ${SITE_NAME}`, url: absoluteUrl(path), type: 'website' },
+    openGraph: { title: `${title} | ${SITE_NAME}`, description, url: absoluteUrl(path), type: 'website', images: [{ url: DEFAULT_OG_IMAGE, width: 1024, height: 576 }] },
+    twitter: { card: 'summary_large_image', images: [DEFAULT_OG_IMAGE] },
     // Keep a country page out of Google until it lists at least one editor-approved story.
     robots: articles.some((a) => a.review_status === 'approved') ? undefined : { index: false, follow: true },
   };
@@ -82,8 +86,8 @@ export default async function CountryPage({ params }: Props) {
       <LiveFeed
         mode="country"
         initialCountryCode={country.code}
-        initialArticles={articles}
-        worldArticles={world}
+        initialArticles={articles.map(toCard)}
+        worldArticles={world.map(toCard)}
         heading={`${country.name} political news`}
         intro={`The latest on ${country.name}'s government, elections, parties and policy, written in plain English with analysis of what each development means.`}
       />
