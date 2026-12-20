@@ -7,6 +7,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { verifyAdmin } from '@/lib/admin/auth';
 import { getCountryByCode, getCountrySlug, isCoveredCountry } from '@/config/countries';
 import { notifyIndexNow } from '@/lib/indexnow';
+import { fillSeo } from '@/lib/editorial/seo-fill';
 import { articlePath, isValidSlug, toSlug } from '@/lib/paths';
 import { verifyArticle } from '@/lib/editorial/verify';
 import { autoFixStory } from '@/lib/editorial/autofix';
@@ -15,7 +16,7 @@ import { namesIn } from '@/lib/editorial/facts';
 import { checkStory } from '@/lib/editorial/prepublish';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /**
  * Editor review queue.
@@ -118,6 +119,27 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const id = String(body?.id || '');
   const action = String(body?.action || '');
+  // "Fill SEO for me": suggest keywords, tags, SEO title, description, summary and At a glance from the story text.
+  // Works before the story is saved (no id needed). Nothing is saved here; the editor reviews and saves.
+  if (action === 'seo_fill') {
+    try {
+      const out = await fillSeo({
+        title: String(body?.title || '').slice(0, 300),
+        dek: String(body?.dek || '').slice(0, 400),
+        body: String(body?.body || '').slice(0, 30000),
+        section: String(body?.section || 'NG'),
+        hasPhoto: !!body?.hasPhoto,
+      });
+      return NextResponse.json({ ok: true, seo: out });
+    } catch (e: any) {
+      const m = String(e?.message || e);
+      return NextResponse.json(
+        { error: /No AI provider/i.test(m) ? 'The AI helper is busy or has reached its free daily limit. Try again in a few minutes.' : m },
+        { status: 400 }
+      );
+    }
+  }
+
   // The editor's own story: create an empty draft, then write it in the normal editor (with all the checks).
   if (action === 'create') {
     const country = getCountryByCode(String(body?.country_code || 'NG').toUpperCase());

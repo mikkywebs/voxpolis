@@ -1,0 +1,3 @@
+-- Applied as migration "native_ads": ad_campaigns (direct-sold native ads, server-only),
+-- ad_settings (rate card, one row), ad_count(id, kind) counter function.
+-- See src/lib/ads/ for how they are used.
