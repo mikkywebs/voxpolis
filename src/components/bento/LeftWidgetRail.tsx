@@ -6,7 +6,9 @@ import { CountryConfig } from '@/config/countries';
 import { AqiLevel, WeatherData } from '@/lib/weather';
 import { ArticleData } from '@/lib/news';
 import ReaderPoll, { ReaderPollData } from '@/components/poll/ReaderPoll';
-import AdSlot from '@/components/article/AdSlot';
+import AdSpace from '@/components/ads/AdSpace';
+import { SOCIAL } from '@/lib/site';
+import { articlePath } from '@/lib/paths';
 import {
   Wind,
   Droplets,
@@ -94,6 +96,46 @@ export default function LeftWidgetRail({
     };
   }, [country.code]);
 
+  // --- 3. Next election (from the elections calendar) ---
+  const [nextElection, setNextElection] = useState<{ name: string; date: string; days: number | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/elections/next?section=${country.code}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && setNextElection(d?.election || null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [country.code]);
+
+  // --- 4. Most read: the most-viewed stories of the last 7 days on this page (falls back to all shown) ---
+  const weekAgo = Date.now() - 7 * 86400_000;
+  const recent = trendingArticles.filter((a) => new Date(a.created_at).getTime() >= weekAgo);
+  const mostRead = [...(recent.length >= 5 ? recent : trendingArticles)]
+    .filter((a) => (a.views_count || 0) > 0)
+    .sort((a, b) => (b.views_count || 0) - (a.views_count || 0))
+    .slice(0, 5);
+
+  const whatsappBox = (
+    <a
+      href={SOCIAL.whatsapp.url}
+      target="_blank"
+      rel="noopener"
+      className="flex items-center gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-3.5 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition"
+    >
+      <span aria-hidden="true" className="w-9 h-9 shrink-0 rounded-full bg-[#25D366] text-white grid place-items-center">
+        <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
+          <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3Z" />
+        </svg>
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-extrabold text-gray-900 dark:text-white">Follow Voxpolis on WhatsApp</span>
+        <span className="block text-xs text-gray-600 dark:text-gray-400">Top political stories, straight to your phone.</span>
+      </span>
+    </a>
+  );
+
   // Render for mobile interleaved strip
   if (variant === 'mobile_strip') {
     return (
@@ -139,6 +181,7 @@ export default function LeftWidgetRail({
           </>
         )}
 
+        {whatsappBox}
         {cpoll && <ReaderPoll poll={cpoll} variant="rail" label={`Reader poll · ${country.name}`} />}
       </div>
     );
@@ -146,7 +189,7 @@ export default function LeftWidgetRail({
 
   // Desktop Left Widget Rail
   return (
-    <aside className="w-full space-y-4">
+    <aside className="w-full h-full space-y-4">
       {country.code === 'NG' && !weatherFailed && (
         <>
       {/* Widget 1: Local Weather & Air Quality Card */}
@@ -219,11 +262,53 @@ export default function LeftWidgetRail({
         </>
       )}
 
-      {/* Widget 2: Ad space. Shows nothing until AdSense or Monetag is switched on. */}
-      <AdSlot slotLocation="sidebar" />
+      {/* Widget 2: Most read */}
+      {mostRead.length >= 3 && (
+        <section aria-labelledby="most-read" className="rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4">
+          <h2 id="most-read" className="text-xs font-black uppercase tracking-wider text-gray-500 mb-3">
+            Most read
+          </h2>
+          <ol className="space-y-3">
+            {mostRead.map((a, i) => (
+              <li key={a.id || a.slug} className="flex gap-3">
+                <span className="text-lg font-black text-blue-600 dark:text-blue-400 tabular-nums leading-none w-4 shrink-0">{i + 1}</span>
+                <Link href={articlePath(a)} className="text-[13px] font-bold leading-snug text-gray-900 dark:text-gray-100 hover:text-blue-700 hover:underline line-clamp-3">
+                  {a.title}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
-      {/* Widget 3: Reader poll (hidden when there is no question from a published story) */}
+      {/* Widget 3: Next election */}
+      {nextElection && (
+        <Link
+          href="/elections"
+          className="block rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 hover:border-blue-400 transition"
+        >
+          <span className="block text-xs font-black uppercase tracking-wider text-gray-500 mb-1">Next election</span>
+          <span className="block text-sm font-extrabold text-gray-900 dark:text-white">{nextElection.name}</span>
+          <span className="block text-xs text-gray-600 dark:text-gray-400 mt-0.5">{nextElection.date}</span>
+          {nextElection.days != null && (
+            <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold">
+              {nextElection.days === 0 ? 'Today' : `In ${nextElection.days} day${nextElection.days === 1 ? '' : 's'}`}
+            </span>
+          )}
+          <span className="block mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">Elections calendar →</span>
+        </Link>
+      )}
+
+      {/* Widget 4: WhatsApp channel */}
+      {whatsappBox}
+
+      {/* Widget 5: Reader poll (hidden when there is no question from a published story) */}
       {cpoll && <ReaderPoll poll={cpoll} variant="rail" label={`Reader poll · ${country.name}`} />}
+
+      {/* Widget 6: Ad. Stays in view while the reader scrolls. Booked ad → AdSense → nothing. */}
+      <div className="sticky top-20">
+        <AdSpace placement="rail" section={country.code} adsense="sidebar" />
+      </div>
     </aside>
   );
 }

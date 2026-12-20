@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import AdSlot from '@/components/article/AdSlot';
+import AdSpace from '@/components/ads/AdSpace';
 import { ArticleData } from '@/lib/news';
 
 /**
@@ -41,17 +42,33 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
   const lead = paras(a.lead);
   const sections = (a.sections || []).filter((s) => s.paragraphs?.length);
   const keyPoints = (a.key_points || []).filter(Boolean);
-  const midAfter = Math.max(0, Math.floor(sections.length / 2) - 1); // ad between sections, not inside them
 
-  // "Read also" links, spread evenly through the story. Allowed spots: after any paragraph except
-  // the first one, the very last one, and the one just before the mid-article ad. At least 2 paragraphs apart.
-  const spots: string[] = [];
-  lead.forEach((_, i) => i > 0 && spots.push(`l${i}`));
-  sections.forEach((sec, i) => sec.paragraphs.forEach((_, j) => !(i === midAfter && j === sec.paragraphs.length - 1 && sections.length > 1) && spots.push(`s${i}-${j}`)));
-  const lastSpot = sections.length ? `s${sections.length - 1}-${sections[sections.length - 1].paragraphs.length - 1}` : `l${lead.length - 1}`;
-  const usable = spots.filter((k) => k !== lastSpot);
+  // Every paragraph in reading order, by key: l0, l1… (opening) then s0-0, s0-1… (sections).
+  const order: string[] = [];
+  lead.forEach((_, i) => order.push(`l${i}`));
+  sections.forEach((sec, i) => sec.paragraphs.forEach((_, j) => order.push(`s${i}-${j}`)));
+  const N = order.length;
+
+  // In-story ads: 1 in short stories, 2 from 600 words, 3 from 1,200. The first after paragraph 3,
+  // then at least 4 paragraphs apart; never after the last paragraph. The first one can be a booked ad.
+  const adCount = readAlsoCount(a);
+  const adIdx: number[] = [];
+  if (N >= 4) {
+    let idx = 2;
+    const step = Math.max(4, Math.floor((N - 3) / adCount));
+    while (adIdx.length < adCount && idx <= N - 2) {
+      adIdx.push(idx);
+      idx += step;
+    }
+  }
+  const adAt = new Map<string, number>(adIdx.map((i, n) => [order[i], n]));
+
+  // "Read also" links, spread evenly, at least 2 paragraphs apart, never right after the first paragraph,
+  // never after the last one, and never next to an ad.
+  const blocked = new Set<number>([0, N - 1, ...adIdx.flatMap((i) => [i - 1, i, i + 1])]);
+  const usable = order.filter((_, i) => !blocked.has(i));
   const raAt = new Map<string, ReadAlsoItem>();
-  const want = Math.min(readAlso.length, Math.max(0, Math.floor((usable.length + 2) / 3))); // room for gaps
+  const want = Math.min(readAlso.length, Math.max(0, Math.floor((usable.length + 2) / 3)));
   let lastIdx = -10;
   for (let k = 1; k <= want; k++) {
     let idx = Math.round((k * usable.length) / (want + 1)) - 1;
@@ -60,8 +77,17 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
     raAt.set(usable[idx], readAlso[raAt.size]);
     lastIdx = idx;
   }
-  // Very short stories: still one link, after the middle paragraph (or at the end if there is only one).
-  if (!raAt.size && readAlso.length) raAt.set(spots[Math.floor(spots.length / 2)] || lastSpot, readAlso[0]);
+  // Very short stories: still one link, after the middle paragraph.
+  if (!raAt.size && readAlso.length && N) raAt.set(order[Math.floor(N / 2)], readAlso[0]);
+
+  const adAfter = (key: string) =>
+    adAt.has(key) ? (
+      adAt.get(key) === 0 ? (
+        <AdSpace placement="story_inline" section={a.country_code} adsense="mid_article" isAllowed={adsAllowed} />
+      ) : (
+        <AdSlot slotLocation="mid_article" isAllowed={adsAllowed} />
+      )
+    ) : null;
 
   // Unique anchor for each subheading (two identical headings get -2, -3…)
   const used = new Map<string, number>();
@@ -96,6 +122,7 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
             <Fragment key={i}>
               <p className={i === 0 ? `${P} sm:text-[22px] font-semibold text-gray-950 dark:text-white` : P}>{p}</p>
               {raAt.has(`l${i}`) && <ReadAlsoBox item={raAt.get(`l${i}`)!} />}
+              {adAfter(`l${i}`)}
             </Fragment>
           ))}
         </div>
@@ -123,7 +150,6 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
         </nav>
       )}
 
-      <AdSlot slotLocation="below_dek" isAllowed={adsAllowed} />
 
       {sections.map((s, i) => {
         const isAnalysis = s.kind === 'analysis';
@@ -147,11 +173,11 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
                   <Fragment key={j}>
                     <p className={P}>{p}</p>
                     {raAt.has(`s${i}-${j}`) && <ReadAlsoBox item={raAt.get(`s${i}-${j}`)!} />}
+                    {adAfter(`s${i}-${j}`)}
                   </Fragment>
                 ))}
               </div>
             </section>
-            {i === midAfter && sections.length > 1 && <AdSlot slotLocation="mid_article" isAllowed={adsAllowed} />}
           </div>
         );
       })}

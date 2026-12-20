@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BentoHeader from './BentoHeader';
 import BreakingTicker from './BreakingTicker';
+import { NativeAdCard, useBookedAd } from '@/components/ads/AdSpace';
 import LeftWidgetRail from './LeftWidgetRail';
 import HeroPopularitySlider from './HeroPopularitySlider';
 import { pickFeatured } from '@/lib/featured';
@@ -74,7 +75,9 @@ export default function BentoFeedLayout({
   const adjacentStory = rest[0];
 
   // Grid below Row 1: Definite limit with clean pagination (6 cards per page, max 10 pages)
-  const CARDS_PER_PAGE = 6;
+  // A booked sponsored card takes one of the 6 places on each page (5 stories + 1 ad), so the grid stays even.
+  const gridAd = useBookedAd('grid_card', selectedCountry.code);
+  const CARDS_PER_PAGE = gridAd.ad ? 5 : 6;
   const MAX_PAGES = 10;
   const feedPool = rest.slice(1);
   const totalPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(feedPool.length / CARDS_PER_PAGE)));
@@ -173,7 +176,8 @@ export default function BentoFeedLayout({
         ) : (
           <div className="flex flex-col lg:flex-row items-start gap-6 relative">
             {/* Desktop Left Rail (~280px-300px): STATIC / STICKY in view even when scrolling */}
-            <div className="hidden lg:block shrink-0 sticky top-20 self-start w-[280px] xl:w-[300px]">
+            {/* Left column: scrolls with the page; only the ad at its bottom stays in view (sticky). */}
+            <div className="hidden lg:block shrink-0 self-stretch w-[280px] xl:w-[300px]">
               <LeftWidgetRail country={selectedCountry} trendingArticles={articles} />
             </div>
 
@@ -215,13 +219,10 @@ export default function BentoFeedLayout({
                   {/* Uniform 3-Column Photo Cards Grid (No empty spaces, no snippet text under title) */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     {currentGridCards.map((art, idx) => (
-                      <StoryCard
-                        key={art.id || art.slug || idx}
-                        article={art}
-                        index={startIndex + idx + 6}
-                        countryCode={selectedCountry.code}
-                        variant="standard"
-                      />
+                      <Fragment key={art.id || art.slug || idx}>
+                        <StoryCard article={art} index={startIndex + idx + 6} countryCode={selectedCountry.code} variant="standard" />
+                        {gridAd.ad && idx === Math.min(3, currentGridCards.length - 1) && <NativeAdCard ad={gridAd.ad} look="card" />}
+                      </Fragment>
                     ))}
                   </div>
 

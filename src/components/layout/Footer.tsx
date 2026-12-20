@@ -59,6 +59,9 @@ export default function Footer() {
           <Link href="/contact" className="hover:text-blue-400 transition">
             Contact Us
           </Link>
+          <Link href="/advertise" className="hover:text-blue-400 transition">
+            Advertise
+          </Link>
           <Link href="/privacy" className="hover:text-blue-400 transition">
             Privacy Policy
           </Link>

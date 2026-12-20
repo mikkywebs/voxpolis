@@ -5,6 +5,7 @@ import ArticleChrome from '@/components/article/ArticleChrome';
 import ArticleInteractions from '@/components/article/ArticleInteractions';
 import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
+import AdSpace from '@/components/ads/AdSpace';
 import StoryBody, { readAlsoCount } from '@/components/article/StoryBody';
 import Footer from '@/components/layout/Footer';
 import { getCountryByCode, getCountrySlug } from '@/config/countries';
@@ -174,7 +175,8 @@ export default async function ArticlePage({ params }: Props) {
       <div className="relative flex justify-center w-full max-w-[1360px] mx-auto px-4 sm:px-6">
         <aside className="hidden xl:block shrink-0 w-[160px] mr-6">
           <div className="sticky top-20">
-            <AdSlot slotLocation="skyscraper_left" isAllowed={approved} />
+            {/* Booked ad for the sticky side column, otherwise AdSense, otherwise nothing. */}
+            <AdSpace placement="rail" section={a.country_code} adsense="skyscraper_left" isAllowed={approved} />
           </div>
         </aside>
 
@@ -311,7 +313,10 @@ export default async function ArticlePage({ params }: Props) {
             )}
           </article>
 
-          <AdSlot slotLocation="below_sources" isAllowed={approved} />
+          {/* End of story, before "Read next": a booked sponsored card, otherwise AdSense, otherwise nothing. */}
+          <div className="mt-8">
+            <AdSpace placement="story_end" section={a.country_code} adsense="below_sources" isAllowed={approved} look="inline" />
+          </div>
 
           <div className="mt-8" id="comments">
             <ArticleInteractions
