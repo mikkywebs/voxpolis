@@ -88,27 +88,6 @@ export default function AdminDashboardPage() {
   // Search for Published Articles
   const [publishedSearchQuery, setPublishedSearchQuery] = useState('');
 
-  // Advert Board & Sponsor Rates State
-  const [adRates, setAdRates] = useState<any>(null);
-  const [sponsorCampaigns, setSponsorCampaigns] = useState<any[]>([]);
-  const [isLoadingAds, setIsLoadingAds] = useState(false);
-  const [isSavingRates, setIsSavingRates] = useState(false);
-  const [rateSavedSuccess, setRateSavedSuccess] = useState(false);
-  const [campaignSuccessMsg, setCampaignSuccessMsg] = useState('');
-
-  // New Sponsor Ad Form State
-  const [campSponsorName, setCampSponsorName] = useState('');
-  const [campTitle, setCampTitle] = useState('');
-  const [campTagline, setCampTagline] = useState('');
-  const [campTargetUrl, setCampTargetUrl] = useState('');
-  const [campSlot, setCampSlot] = useState<'top_horizontal' | 'square_300' | 'skyscraper'>('top_horizontal');
-  const [campDesktopImage, setCampDesktopImage] = useState('');
-  const [campMobileImage, setCampMobileImage] = useState('');
-  const [campPricePaid, setCampPricePaid] = useState<number>(250);
-  const [campTargetCountry, setCampTargetCountry] = useState('ALL');
-  const [campDurationDays, setCampDurationDays] = useState(30);
-  const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
-
   // Static Pages State
   const [selectedPageKey, setSelectedPageKey] = useState<'about' | 'contact' | 'privacy' | 'terms'>('about');
   const [pageData, setPageData] = useState<any>({});
@@ -176,128 +155,9 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const fetchAdsData = async () => {
-    setIsLoadingAds(true);
-    try {
-      const res = await fetch('/api/admin/ads', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.rates) setAdRates(data.rates);
-        if (data.campaigns) setSponsorCampaigns(data.campaigns);
-      }
-    } catch (e) {
-      console.warn('Failed to load ad data:', e);
-    } finally {
-      setIsLoadingAds(false);
-    }
-  };
-
-  const handleSaveRates = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adRates) return;
-    setIsSavingRates(true);
-    setRateSavedSuccess(false);
-    try {
-      const res = await fetch('/api/admin/ads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'save_rates', rates: adRates }),
-      });
-      if (res.ok) {
-        setRateSavedSuccess(true);
-        setTimeout(() => setRateSavedSuccess(false), 3000);
-      }
-    } catch (e) {
-      console.error('Save rates error:', e);
-    } finally {
-      setIsSavingRates(false);
-    }
-  };
-
-  const handleCreateCampaign = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!campSponsorName.trim() || !campTargetUrl.trim() || !campDesktopImage.trim()) {
-      alert('Please fill out Sponsor Name, Target URL, and Desktop Image');
-      return;
-    }
-    setIsCreatingCampaign(true);
-    try {
-      const startDate = new Date().toISOString();
-      const endDate = new Date(Date.now() + campDurationDays * 24 * 60 * 60 * 1000).toISOString();
-      const res = await fetch('/api/admin/ads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'create_campaign',
-          campaign: {
-            sponsor_name: campSponsorName,
-            ad_title: campTitle || `${campSponsorName} Promotion`,
-            tagline: campTagline,
-            target_url: campTargetUrl,
-            slot_location: campSlot,
-            desktop_image_url: campDesktopImage,
-            mobile_image_url: campMobileImage || campDesktopImage,
-            price_paid: Number(campPricePaid) || 0,
-            currency: adRates?.currency || 'USD',
-            target_country: campTargetCountry,
-            start_date: startDate,
-            end_date: endDate,
-            is_active: true,
-          },
-        }),
-      });
-
-      if (res.ok) {
-        setCampaignSuccessMsg(`Sponsor Campaign "${campTitle || campSponsorName}" created and live!`);
-        setTimeout(() => setCampaignSuccessMsg(''), 4000);
-        setCampSponsorName('');
-        setCampTitle('');
-        setCampTagline('');
-        setCampTargetUrl('');
-        setCampDesktopImage('');
-        setCampMobileImage('');
-        fetchAdsData();
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsCreatingCampaign(false);
-    }
-  };
-
-  const handleToggleCampaignStatus = async (id: string, currentStatus: boolean) => {
-    try {
-      const res = await fetch('/api/admin/ads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'toggle_status', id, is_active: !currentStatus }),
-      });
-      if (res.ok) {
-        setSponsorCampaigns((prev) =>
-          prev.map((c) => (c.id === id ? { ...c, is_active: !currentStatus } : c))
-        );
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleDeleteCampaign = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete campaign for "${name}"?`)) return;
-    try {
-      const res = await fetch(`/api/admin/ads?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-      if (res.ok) {
-        setSponsorCampaigns((prev) => prev.filter((c) => c.id !== id));
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   useEffect(() => {
     fetchLiveAnalytics();
     fetchPublishedArticles();
-    fetchAdsData();
     // Real-time polling every 20 seconds
     const interval = setInterval(() => {
       fetchLiveAnalytics();
