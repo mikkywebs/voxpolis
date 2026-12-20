@@ -202,6 +202,52 @@ function Editor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.title, f.keyword, slugTouched, status]);
 
+  // ---------- "Fill SEO for me" ----------
+  const [seoBusy, setSeoBusy] = useState(false);
+  const [seoNotes, setSeoNotes] = useState<string[]>([]);
+  const [seoUndo, setSeoUndo] = useState<{ f: typeof f; key_points: string[] } | null>(null);
+  const fillSeo = async () => {
+    setErr('');
+    setMsg('');
+    setSeoBusy(true);
+    try {
+      const res = await fetch('/api/admin/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'seo_fill', title: f.title, dek: f.dek, body: f.body, section: f.section, hasPhoto: !!f.image }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || 'Could not fill the SEO fields');
+      const x = d.seo;
+      setSeoUndo({ f, key_points: meta.key_points });
+      setF((cur) => ({
+        ...cur,
+        keyword: x.focus_keyword || cur.keyword,
+        extraKw: (x.secondary_keywords || []).join(', ') || cur.extraKw,
+        tags: (x.tags || []).join(', ') || cur.tags,
+        seoTitle: x.seo_title || cur.seoTitle,
+        desc: x.meta_description || cur.desc,
+        dek: x.dek || cur.dek,
+        alt: cur.image && !cur.alt && x.image_alt ? x.image_alt : cur.alt,
+      }));
+      if ((x.key_points || []).length) setMeta((m) => ({ ...m, key_points: x.key_points }));
+      setSeoNotes(x.notes || []);
+      setMsg('SEO fields filled from your story: focus keyword, other keywords, tags, Google title and description, summary line and At a glance. Read them once, then Save.');
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setSeoBusy(false);
+    }
+  };
+  const undoSeo = () => {
+    if (!seoUndo) return;
+    setF(seoUndo.f);
+    setMeta((m) => ({ ...m, key_points: seoUndo.key_points }));
+    setSeoUndo(null);
+    setSeoNotes([]);
+    setMsg('SEO fields put back as they were.');
+  };
+
   // ---------- derived ----------
   const parsed = useMemo(() => fromBody(f.body, kinds.current), [f.body]);
   const words = countWords(f.body);
@@ -270,6 +316,7 @@ function Editor() {
     sources: cleanSources(),
     is_featured: f.featured,
     secondary_keywords: extraKeywords,
+    key_points: meta.key_points.map((k) => k.trim()).filter(Boolean),
     send_push: f.sendPush,
   });
 
@@ -485,6 +532,20 @@ function Editor() {
             </div>
 
             <div className={card}>
+              <label className={label} htmlFor="glance">
+                At a glance (optional) · 2-4 short points, one per line
+              </label>
+              <textarea
+                id="glance"
+                rows={3}
+                className="w-full bg-transparent text-[15px] text-gray-700 dark:text-gray-300 focus:outline-none resize-y"
+                placeholder={'INEC suspended 54 officials in 10 states.\nThey are barred from the 2027 polls.'}
+                value={meta.key_points.join('\n')}
+                onChange={(e) => setMeta((m) => ({ ...m, key_points: e.target.value.split('\n').slice(0, 6) }))}
+              />
+            </div>
+
+            <div className={card}>
               <div className="flex items-center justify-between mb-2">
                 <span className={label + ' mb-0'}>
                   Story · <span className={`font-normal normal-case tracking-normal ${words < 300 ? 'text-amber-600' : 'text-emerald-600'}`}>{words} words</span>
@@ -505,6 +566,36 @@ function Editor() {
                 Leave an empty line between paragraphs. A line starting with <code>## </code> becomes a subheading. A last subheading called
                 &quot;What to watch&quot; becomes the closing box.
               </p>
+            </div>
+
+            <div className="rounded-xl border border-violet-200 dark:border-violet-900 bg-violet-50/70 dark:bg-violet-950/20 p-4 space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={seoBusy || words < 80}
+                  onClick={fillSeo}
+                  className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold disabled:opacity-50"
+                >
+                  {seoBusy ? '✨ Reading your story… (about 15 seconds)' : '✨ Fill SEO for me'}
+                </button>
+                {seoUndo && !seoBusy && (
+                  <button type="button" onClick={undoSeo} className="text-sm font-bold text-gray-600 hover:underline">
+                    Undo
+                  </button>
+                )}
+              </div>
+              <p className="text-[12px] text-gray-600 dark:text-gray-400">
+                {words < 80
+                  ? 'Paste or write your story first (at least 80 words).'
+                  : 'Fills the focus keyword, other keywords, tags, Google title and description, summary line and At a glance from your story. It does not change your story. Only keywords that appear in your text are used.'}
+              </p>
+              {seoNotes.length > 0 && (
+                <ul className="text-[12px] text-amber-800 dark:text-amber-300 list-disc pl-5 space-y-0.5">
+                  {seoNotes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className={card + ' grid gap-3 sm:grid-cols-2'}>
