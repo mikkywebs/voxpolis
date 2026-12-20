@@ -5,7 +5,7 @@ import ArticleChrome from '@/components/article/ArticleChrome';
 import ArticleInteractions from '@/components/article/ArticleInteractions';
 import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
-import StoryBody from '@/components/article/StoryBody';
+import StoryBody, { readAlsoCount } from '@/components/article/StoryBody';
 import Footer from '@/components/layout/Footer';
 import { getCountryByCode, getCountrySlug } from '@/config/countries';
 import { getArticleBySlug, getArticleByPreviousSlug, getRelated } from '@/lib/articles';
@@ -112,10 +112,11 @@ export default async function ArticlePage({ params }: Props) {
   const a = await load(params.countrySlug, params.slug);
   const country = getCountryByCode(a.country_code);
   const countryPath = `/${getCountrySlug(country)}`;
-  // Most related story goes inline as "Read also"; the next two go in "Read next" at the end.
-  const relatedAll = await getRelated(a, 3);
-  const readAlso = relatedAll[0] ? { title: relatedAll[0].title, href: articlePath(relatedAll[0]) } : null;
-  const related = relatedAll.slice(1, 3);
+  // The most related stories go inline as "Read also" (1 to 3, by story length); the next two go in "Read next" at the end.
+  const raCount = readAlsoCount(a);
+  const relatedAll = await getRelated(a, raCount + 2);
+  const readAlso = relatedAll.slice(0, raCount).map((r) => ({ title: r.title, href: articlePath(r) }));
+  const related = relatedAll.slice(raCount, raCount + 2);
 
   const body = paragraphs(a.content);
   const analysis = realAnalysis(a);

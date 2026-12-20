@@ -17,9 +17,16 @@ function slugId(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 }
 
-type ReadAlso = { title: string; href: string } | null | undefined;
+type ReadAlsoItem = { title: string; href: string };
 
-function ReadAlsoBox({ item }: { item: NonNullable<ReadAlso> }) {
+/** How many "Read also" links a story gets: 1 under 600 words, 2 up to 1,199, 3 from 1,200. */
+export function readAlsoCount(a: ArticleData): number {
+  const text = [a.lead || '', ...(a.sections || []).flatMap((s) => s.paragraphs || [])].join(' ');
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return words >= 1200 ? 3 : words >= 600 ? 2 : 1;
+}
+
+function ReadAlsoBox({ item }: { item: ReadAlsoItem }) {
   return (
     <aside aria-label="Read also" className="not-prose font-sans border-l-4 border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 rounded-r-lg px-4 py-3">
       <a href={item.href} className="group block text-[16px] sm:text-[18px] leading-snug">
@@ -30,18 +37,31 @@ function ReadAlsoBox({ item }: { item: NonNullable<ReadAlso> }) {
   );
 }
 
-export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData; adsAllowed: boolean; readAlso?: ReadAlso }) {
+export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: ArticleData; adsAllowed: boolean; readAlso?: ReadAlsoItem[] }) {
   const lead = paras(a.lead);
   const sections = (a.sections || []).filter((s) => s.paragraphs?.length);
   const keyPoints = (a.key_points || []).filter(Boolean);
   const midAfter = Math.max(0, Math.floor(sections.length / 2) - 1); // ad between sections, not inside them
 
-  // "Read also" goes near the middle, never right next to the mid-article ad:
-  // long stories after the first section; otherwise inside the opening paragraphs or the first section.
-  const raAfterSection = readAlso && sections.length >= 4 ? 0 : -1;
-  const raInLead = readAlso && raAfterSection < 0 && lead.length >= 3 ? Math.ceil(lead.length / 2) - 1 : -1;
-  const raInFirstSection = readAlso && raAfterSection < 0 && raInLead < 0 && sections.length > 0 && sections[0].paragraphs.length >= 2 ? 0 : -1;
-  const raAfterLead = readAlso && raAfterSection < 0 && raInLead < 0 && raInFirstSection < 0;
+  // "Read also" links, spread evenly through the story. Allowed spots: after any paragraph except
+  // the first one, the very last one, and the one just before the mid-article ad. At least 2 paragraphs apart.
+  const spots: string[] = [];
+  lead.forEach((_, i) => i > 0 && spots.push(`l${i}`));
+  sections.forEach((sec, i) => sec.paragraphs.forEach((_, j) => !(i === midAfter && j === sec.paragraphs.length - 1 && sections.length > 1) && spots.push(`s${i}-${j}`)));
+  const lastSpot = sections.length ? `s${sections.length - 1}-${sections[sections.length - 1].paragraphs.length - 1}` : `l${lead.length - 1}`;
+  const usable = spots.filter((k) => k !== lastSpot);
+  const raAt = new Map<string, ReadAlsoItem>();
+  const want = Math.min(readAlso.length, Math.max(0, Math.floor((usable.length + 2) / 3))); // room for gaps
+  let lastIdx = -10;
+  for (let k = 1; k <= want; k++) {
+    let idx = Math.round((k * usable.length) / (want + 1)) - 1;
+    idx = Math.max(idx, lastIdx + 3, 0);
+    if (idx >= usable.length) break;
+    raAt.set(usable[idx], readAlso[raAt.size]);
+    lastIdx = idx;
+  }
+  // Very short stories: still one link, after the middle paragraph (or at the end if there is only one).
+  if (!raAt.size && readAlso.length) raAt.set(spots[Math.floor(spots.length / 2)] || lastSpot, readAlso[0]);
 
   // Unique anchor for each subheading (two identical headings get -2, -3…)
   const used = new Map<string, number>();
@@ -75,10 +95,9 @@ export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData;
           {lead.map((p, i) => (
             <Fragment key={i}>
               <p className={i === 0 ? `${P} sm:text-[22px] font-semibold text-gray-950 dark:text-white` : P}>{p}</p>
-              {i === raInLead && readAlso && <ReadAlsoBox item={readAlso} />}
+              {raAt.has(`l${i}`) && <ReadAlsoBox item={raAt.get(`l${i}`)!} />}
             </Fragment>
           ))}
-          {raAfterLead && readAlso && <ReadAlsoBox item={readAlso} />}
         </div>
       )}
 
@@ -127,13 +146,12 @@ export default function StoryBody({ a, adsAllowed, readAlso }: { a: ArticleData;
                 {s.paragraphs.map((p, j) => (
                   <Fragment key={j}>
                     <p className={P}>{p}</p>
-                    {i === raInFirstSection && j === 0 && readAlso && <ReadAlsoBox item={readAlso} />}
+                    {raAt.has(`s${i}-${j}`) && <ReadAlsoBox item={raAt.get(`s${i}-${j}`)!} />}
                   </Fragment>
                 ))}
               </div>
             </section>
-            {i === raAfterSection && readAlso && <ReadAlsoBox item={readAlso} />}
-            {i === midAfter && i !== raAfterSection && sections.length > 1 && <AdSlot slotLocation="mid_article" isAllowed={adsAllowed} />}
+            {i === midAfter && sections.length > 1 && <AdSlot slotLocation="mid_article" isAllowed={adsAllowed} />}
           </div>
         );
       })}
