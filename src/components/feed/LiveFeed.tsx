@@ -76,7 +76,8 @@ export default function LiveFeed({ mode, initialCountryCode, initialArticles, wo
     router.push(`/${getCountrySlug(c)}`);
   };
 
-  const secondary = groupByCountry(worldArticles.filter((a) => a.country_code !== country.code));
+  // "More political news": only sections with at least 2 extra stories, so no card is left on its own.
+  const secondary = groupByCountry(worldArticles.filter((a) => a.country_code !== country.code)).filter((f) => f.articles.length >= 2);
 
   return (
     <BentoFeedLayout
