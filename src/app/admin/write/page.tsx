@@ -718,6 +718,23 @@ function Editor() {
                   {busy === 'approve' ? 'Publishing…' : status === 'approved' ? 'Update live story' : 'Publish'}
                 </button>
               </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={seoBusy || words < 80}
+                  onClick={fillSeo}
+                  title={words < 80 ? 'Paste or write your story first (at least 80 words).' : 'Fills keywords, tags, Google title and description, summary line and At a glance'}
+                  className="flex-1 px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold disabled:opacity-50"
+                >
+                  {seoBusy ? '✨ Reading your story…' : '✨ Fill SEO for me'}
+                </button>
+                {seoUndo && !seoBusy && (
+                  <button type="button" onClick={undoSeo} className="text-sm font-bold text-gray-600 hover:underline">
+                    Undo
+                  </button>
+                )}
+              </div>
+              {words < 80 && <p className="text-[11px] text-gray-500 -mt-1">Paste your story first (at least 80 words).</p>}
               {meta.pushed_at ? (
                 <p className="text-xs text-gray-600 dark:text-gray-400 rounded-lg bg-gray-50 dark:bg-gray-800 px-3 py-2">
                   🔔 Alert sent to {meta.push_sent ?? 0} reader{meta.push_sent === 1 ? '' : 's'} on {new Date(meta.pushed_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.
