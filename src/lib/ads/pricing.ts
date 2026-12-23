@@ -63,9 +63,9 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
   {
     key: 'rail',
     name: 'Sticky side column',
-    where: 'Side column that stays in view while readers scroll',
+    where: 'Side columns that stay in view while readers scroll: homepage, section pages and beside every story',
     devices: 'Computers and large tablets',
-    image: { design: '600 × 500 px', ratio: '6:5', shows: '300 × 250 on the homepage and section pages, 160 × 133 beside stories' },
+    image: { design: '600 × 500 px', ratio: '6:5', shows: '300 × 250 on the homepage, section pages and beside stories' },
   },
   {
     key: 'any',

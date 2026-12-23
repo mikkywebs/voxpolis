@@ -14,7 +14,8 @@ export async function GET(req: NextRequest) {
   const section = (req.nextUrl.searchParams.get('section') || 'ALL').toUpperCase() as (typeof SECTIONS)[number];
   if (!PLACES.includes(placement) || !SECTIONS.includes(section)) return NextResponse.json({ ad: null }, { status: 400 });
   try {
-    const ad = await pickAd(placement, section);
+    const pos = req.nextUrl.searchParams.get('pos') === '2' ? 2 : 1; // second space on the same page
+    const ad = await pickAd(placement, section, pos);
     // Short shared cache: rotation still varies, but a busy page doesn't query the database on every view.
     return NextResponse.json({ ad }, { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' } });
   } catch {

@@ -71,7 +71,18 @@ const today = () => new Date().toISOString().slice(0, 10);
  * and this section (or the whole site). An exclusive booking for the exact space wins; otherwise one of the
  * shared ones is picked at random so they rotate. Null when nothing is booked (the space then falls back to AdSense).
  */
-export async function pickAd(placement: Exclude<Placement, 'any'>, section: Section): Promise<PublicAd | null> {
+/** Stable order for this hour, so two spaces on one page (pos 1 and pos 2) never show the same ad. */
+function hourlyOrder<T extends { id: string }>(list: T[]): T[] {
+  const hour = new Date().toISOString().slice(0, 13);
+  const score = (id: string) => {
+    let h = 2166136261;
+    for (const ch of id + hour) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return h >>> 0;
+  };
+  return [...list].sort((a, b) => score(a.id) - score(b.id));
+}
+
+export async function pickAd(placement: Exclude<Placement, 'any'>, section: Section, pos = 1): Promise<PublicAd | null> {
   const d = today();
   const { data } = await supabaseAdmin
     .from('ad_campaigns')
@@ -84,9 +95,11 @@ export async function pickAd(placement: Exclude<Placement, 'any'>, section: Sect
     .limit(50);
   const list = (data || []).filter((c: any) => c.headline && /^https?:\/\//.test(c.target_url));
   if (!list.length) return null;
+  // An exclusive booking for this exact space always comes first.
   const exclusive = list.filter((c: any) => c.share === 'exclusive' && c.placement === placement);
-  const pool = exclusive.length ? exclusive : list;
-  const c: any = pool[Math.floor(Math.random() * pool.length)];
+  const ordered = exclusive.length ? [...hourlyOrder(exclusive), ...hourlyOrder(list.filter((c: any) => !exclusive.includes(c)))] : hourlyOrder(list);
+  const c: any = ordered[pos - 1];
+  if (!c) return null;
   return {
     id: c.id,
     advertiser: c.advertiser_name,
