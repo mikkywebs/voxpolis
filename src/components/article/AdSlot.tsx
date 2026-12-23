@@ -50,6 +50,11 @@ function pick(group: Group): { provider: 'adsense'; unit: string } | { provider:
   return adsense || monetag;
 }
 
+/** True when an AdSense/Monetag unit is set up for this space (so a wrapper can reserve room only then). */
+export function adProviderReady(slotLocation: Location): boolean {
+  return pick(GROUP[slotLocation]) !== null;
+}
+
 export default function AdSlot({ slotLocation, isAllowed = true }: { slotLocation: Location; isAllowed?: boolean }) {
   const pathname = usePathname() || '';
   const [allowed, setAllowed] = useState(false);

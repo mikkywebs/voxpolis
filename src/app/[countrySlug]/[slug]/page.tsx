@@ -172,11 +172,11 @@ export default async function ArticlePage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <ArticleChrome countryCode={country.code} />
 
-      <div className="relative flex justify-center w-full max-w-[1360px] mx-auto px-4 sm:px-6">
-        <aside className="hidden xl:block shrink-0 w-[160px] mr-6">
+      <div className="relative flex justify-center w-full max-w-[1500px] mx-auto px-4 sm:px-6">
+        {/* Left side column (wide screens, 1440px+): a second side ad, never the same as the right one. Takes no room when empty. */}
+        <aside className="hidden min-[1440px]:block shrink-0">
           <div className="sticky top-20">
-            {/* Booked ad for the sticky side column, otherwise AdSense, otherwise nothing. */}
-            <AdSpace placement="rail" section={a.country_code} adsense="skyscraper_left" isAllowed={approved} />
+            <AdSpace placement="rail" pos={2} section={a.country_code} adsense="sidebar" isAllowed={approved} wrapClassName="w-[300px] mr-8" />
           </div>
         </aside>
 
@@ -369,9 +369,10 @@ export default async function ArticlePage({ params }: Props) {
           )}
         </main>
 
-        <aside className="hidden xl:block shrink-0 w-[160px] ml-6">
+        {/* Right side column (laptops and up, 1024px+): the main side ad, 300 wide like the homepage. */}
+        <aside className="hidden lg:block shrink-0">
           <div className="sticky top-20">
-            <AdSlot slotLocation="skyscraper_right" isAllowed={approved} />
+            <AdSpace placement="rail" section={a.country_code} adsense="sidebar" isAllowed={approved} wrapClassName="w-[300px] ml-8" />
           </div>
         </aside>
       </div>

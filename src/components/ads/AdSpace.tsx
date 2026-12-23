@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import AdSlot from '@/components/article/AdSlot';
+import AdSlot, { adProviderReady } from '@/components/article/AdSlot';
 import { adsAllowedHere } from '@/components/ads/AdScripts';
 
 /**
@@ -100,21 +100,21 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
 }
 
 /** Fetches the booked ad for a space (or null). Shared by AdSpace and the news grid. */
-export function useBookedAd(placement: Placement, section: string, allowed = true) {
+export function useBookedAd(placement: Placement, section: string, allowed = true, pos: 1 | 2 = 1) {
   const pathname = usePathname() || '';
   const [state, setState] = useState<{ ready: boolean; ad: PublicAd | null; ok: boolean }>({ ready: false, ad: null, ok: false });
   useEffect(() => {
     const ok = allowed && adsAllowedHere(pathname);
     if (!ok) return setState({ ready: true, ad: null, ok: false });
     let alive = true;
-    fetch(`/api/ads/serve?placement=${placement}&section=${encodeURIComponent(section || 'ALL')}`)
+    fetch(`/api/ads/serve?placement=${placement}&section=${encodeURIComponent(section || 'ALL')}${pos === 2 ? '&pos=2' : ''}`)
       .then((r) => (r.ok ? r.json() : { ad: null }))
       .then((d) => alive && setState({ ready: true, ad: d.ad || null, ok: true }))
       .catch(() => alive && setState({ ready: true, ad: null, ok: true }));
     return () => {
       alive = false;
     };
-  }, [placement, section, allowed, pathname]);
+  }, [placement, section, allowed, pathname, pos]);
   return state;
 }
 
@@ -124,15 +124,20 @@ export default function AdSpace({
   adsense,
   isAllowed = true,
   look,
+  pos = 1,
+  wrapClassName,
 }: {
   placement: Placement;
   section?: string;
   adsense?: AdsenseLocation; // AdSense space to use when nothing is booked; leave out for "booked ads only"
   isAllowed?: boolean;
   look?: 'card' | 'inline' | 'rail';
+  pos?: 1 | 2; // 2 = a second space of the same kind on the page (shows a different ad, or nothing)
+  wrapClassName?: string; // applied only when something shows, so an empty space takes no room
 }) {
-  const { ready, ad, ok } = useBookedAd(placement, section, isAllowed);
+  const { ready, ad, ok } = useBookedAd(placement, section, isAllowed, pos);
   if (!ready || !ok) return null;
-  if (ad) return <NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' ? 'rail' : 'card')} />;
-  return adsense ? <AdSlot slotLocation={adsense} isAllowed={isAllowed} /> : null;
+  const wrap = (el: JSX.Element) => (wrapClassName ? <div className={wrapClassName}>{el}</div> : el);
+  if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' ? 'rail' : 'card')} />);
+  return adsense && adProviderReady(adsense) ? wrap(<AdSlot slotLocation={adsense} isAllowed={isAllowed} />) : null;
 }
