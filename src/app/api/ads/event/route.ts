@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { countAd } from '@/lib/ads/store';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 /** POST { id, kind: 'view' | 'click' }: counts an ad view (when at least half of it was on screen) or a click. */
 export async function POST(req: NextRequest) {

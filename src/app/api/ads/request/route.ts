@@ -4,6 +4,8 @@ import { getAdSettings } from '@/lib/ads/store';
 import { quote, Placement, Section, Share, PLACEMENTS, SECTIONS } from '@/lib/ads/pricing';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 const str = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
