@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { NativeAdCard } from '@/components/ads/AdSpace';
-import { AdSettings, PLACEMENTS, Placement, SECTIONS, Section, daysBetween, naira, placementName, quote, sectionName } from '@/lib/ads/pricing';
+import { AdSettings, PLACEMENTS, imageAdvice, Placement, SECTIONS, Section, daysBetween, naira, placementName, quote, sectionName } from '@/lib/ads/pricing';
 
 type Status = 'requested' | 'approved' | 'paused' | 'ended' | 'rejected';
 interface Campaign {
@@ -278,6 +278,7 @@ Thank you for advertising with Voxpolis.`;
                       <NativeAdCard
                         ad={{ id: c.id!, advertiser: c.advertiser_name, headline: c.headline, text: c.body_text, cta: c.cta_label, url: c.target_url || '#', image: c.image_url || null, political: c.is_political ? c.political_sponsor || c.advertiser_name : null }}
                         look="card"
+                        preview
                       />
                     ) : (
                       <div className="rounded-xl border border-dashed border-gray-300 p-6 text-sm text-gray-500 text-center">No ad content yet</div>
@@ -455,7 +456,7 @@ function Editor({
             </div>
           </div>
           <div>
-            <label className={label}>Image (1200 × 675, landscape)</label>
+            <label className={label}>Image</label>
             <div className="flex flex-wrap gap-2 items-center">
               <input className={input + ' flex-1'} placeholder="https:// or upload" value={x.image_url || ''} onChange={(e) => set({ image_url: e.target.value })} />
               <label className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm font-bold cursor-pointer">
@@ -463,6 +464,7 @@ function Editor({
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
               </label>
             </div>
+            <p className="text-xs text-gray-500 mt-1">{imageAdvice(x.placement)}</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
@@ -536,16 +538,14 @@ function Editor({
         <div className="space-y-2">
           <span className={label}>Preview</span>
           {x.headline ? (
-            <>
+            <div className={x.placement === 'rail' ? 'w-[300px] max-w-full' : 'w-full'}>
               <NativeAdCard
                 ad={{ id: 'preview', advertiser: x.advertiser_name || 'Advertiser', headline: x.headline, text: x.body_text, cta: x.cta_label || 'Learn more', url: x.target_url || '#', image: x.image_url || null, political: x.is_political ? x.political_sponsor || x.advertiser_name : null }}
-                look="card"
+                look={x.placement === 'rail' ? 'rail' : x.placement === 'story_inline' || x.placement === 'story_end' ? 'inline' : 'card'}
+                preview
               />
-              <NativeAdCard
-                ad={{ id: 'preview2', advertiser: x.advertiser_name || 'Advertiser', headline: x.headline, text: x.body_text, cta: x.cta_label || 'Learn more', url: x.target_url || '#', image: x.image_url || null, political: x.is_political ? x.political_sponsor || x.advertiser_name : null }}
-                look="inline"
-              />
-            </>
+              <p className="text-[11px] text-gray-500 mt-1">As it looks in: {placementName(x.placement)}</p>
+            </div>
           ) : (
             <p className="text-sm text-gray-500">Add a headline to see the ad.</p>
           )}

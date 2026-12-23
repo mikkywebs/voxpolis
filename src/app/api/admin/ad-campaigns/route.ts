@@ -5,6 +5,8 @@ import { endFinishedCampaigns, getAdSettings, saveAdSettings } from '@/lib/ads/s
 import { AdSettings, DEFAULT_AD_SETTINGS, PLACEMENTS, SECTIONS } from '@/lib/ads/pricing';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 /** Ads manager: list campaigns and the rate card. */
 export async function GET(req: NextRequest) {

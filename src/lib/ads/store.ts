@@ -1,4 +1,13 @@
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { createClient } from '@supabase/supabase-js';
+
+/**
+ * Ads always read fresh from the database. Next.js otherwise keeps old answers in its Data Cache,
+ * so a newly approved ad would not show (that was the bug on 23 Dec 2026).
+ */
+const supabaseAdmin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL || '', process.env.SUPABASE_SERVICE_ROLE_KEY || '', {
+  auth: { autoRefreshToken: false, persistSession: false },
+  global: { fetch: (input: any, init?: any) => fetch(input, { ...init, cache: 'no-store' }) },
+});
 import { AdSettings, DEFAULT_AD_SETTINGS, Placement, Section } from './pricing';
 
 export interface AdCampaign {

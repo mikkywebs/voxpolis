@@ -32,13 +32,55 @@ export const DEFAULT_AD_SETTINGS: AdSettings = {
   booking_open: true,
 };
 
-export const PLACEMENTS: { key: Placement; name: string; where: string; devices: string }[] = [
-  { key: 'story_inline', name: 'Inside stories', where: 'Inside the story text, after the opening paragraphs', devices: 'Phones and computers' },
-  { key: 'grid_card', name: 'Sponsored card in the news grid', where: 'Among the story cards on the homepage and section pages', devices: 'Phones and computers' },
-  { key: 'story_end', name: 'End of story', where: 'After each story, before "Read next"', devices: 'Phones and computers' },
-  { key: 'rail', name: 'Sticky side column', where: 'Side column that stays in view while readers scroll', devices: 'Computers and large tablets' },
-  { key: 'any', name: 'Let Voxpolis choose', where: 'Rotates across free spaces on the site', devices: 'Phones and computers' },
+/** Image to design for each space. "design" is the file size to make (2x, sharp on all screens); "shows" is how big it appears. */
+export interface AdImageSize {
+  design: string;
+  ratio: string;
+  shows: string;
+}
+export const PLACEMENTS: { key: Placement; name: string; where: string; devices: string; image: AdImageSize }[] = [
+  {
+    key: 'story_inline',
+    name: 'Inside stories',
+    where: 'Inside the story text, after the opening paragraphs',
+    devices: 'Phones and computers',
+    image: { design: '480 × 360 px', ratio: '4:3', shows: '160 × 120 on computers, 112 × 84 on phones' },
+  },
+  {
+    key: 'grid_card',
+    name: 'Sponsored card in the news grid',
+    where: 'Among the story cards on the homepage and section pages',
+    devices: 'Phones and computers',
+    image: { design: '1200 × 675 px', ratio: '16:9', shows: 'about 340 × 190 on computers, full width on phones' },
+  },
+  {
+    key: 'story_end',
+    name: 'End of story',
+    where: 'After each story, before "Read next"',
+    devices: 'Phones and computers',
+    image: { design: '480 × 360 px', ratio: '4:3', shows: '160 × 120 on computers, 112 × 84 on phones' },
+  },
+  {
+    key: 'rail',
+    name: 'Sticky side column',
+    where: 'Side column that stays in view while readers scroll',
+    devices: 'Computers and large tablets',
+    image: { design: '600 × 500 px', ratio: '6:5', shows: '300 × 250 on the homepage and section pages, 160 × 133 beside stories' },
+  },
+  {
+    key: 'any',
+    name: 'Let Voxpolis choose',
+    where: 'Rotates across free spaces on the site',
+    devices: 'Phones and computers',
+    image: { design: '1200 × 675 px', ratio: '16:9', shows: 'cropped to fit each space, so keep the main subject in the centre' },
+  },
 ];
+
+/** Plain-words image advice for a space. */
+export function imageAdvice(p: string) {
+  const x = PLACEMENTS.find((y) => y.key === p)?.image;
+  return x ? `Image: ${x.design} (${x.ratio}), JPG or PNG under 300 KB, little or no text on it. Shows at ${x.shows}.` : '';
+}
 
 export const SECTIONS: { key: Section; name: string }[] = [
   { key: 'ALL', name: 'Whole site' },

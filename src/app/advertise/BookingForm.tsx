@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AdSettings, PLACEMENTS, Placement, SECTIONS, Section, Share, naira, quote } from '@/lib/ads/pricing';
+import { AdSettings, PLACEMENTS, imageAdvice, Placement, SECTIONS, Section, Share, naira, quote } from '@/lib/ads/pricing';
 
 const input =
   'w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500';
@@ -169,7 +169,7 @@ export default function BookingForm({ settings }: { settings: AdSettings }) {
             <input id="image_url" type="url" className={input} placeholder="https:// or send it to us later" value={f.image_url} onChange={(e) => set({ image_url: e.target.value })} />
           </div>
         </div>
-        <p className="text-xs text-gray-500">Best image size: 1200 × 675 pixels (landscape), under 300 KB, with little or no text on it.</p>
+        <p className="text-xs text-gray-500">{imageAdvice(placement)}</p>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1" checked={f.is_political} onChange={(e) => set({ is_political: e.target.checked })} />
           <span>This is a political ad (a party, candidate, campaign or political cause).</span>

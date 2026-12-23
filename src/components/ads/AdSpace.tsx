@@ -34,12 +34,12 @@ function send(id: string, kind: 'view' | 'click') {
   } catch {}
 }
 
-export function NativeAdCard({ ad, look }: { ad: PublicAd; look: 'card' | 'inline' | 'rail' }) {
+export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look: 'card' | 'inline' | 'rail'; preview?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   // Count a view once at least half of the ad has been on screen for a second.
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (preview || !el || typeof IntersectionObserver === 'undefined') return; // admin previews are not counted
     let timer: any;
     let done = false;
     const io = new IntersectionObserver(
@@ -52,10 +52,10 @@ export function NativeAdCard({ ad, look }: { ad: PublicAd; look: 'card' | 'inlin
     );
     io.observe(el);
     return () => (clearTimeout(timer), io.disconnect());
-  }, [ad.id]);
+  }, [ad.id, preview]);
 
   const label = ad.political ? `Paid political advertisement · ${ad.political}` : `Sponsored · ${ad.advertiser}`;
-  const link = { href: ad.url, target: '_blank', rel: 'sponsored noopener', onClick: () => send(ad.id, 'click') };
+  const link = { href: ad.url, target: '_blank', rel: 'sponsored noopener', onClick: () => !preview && send(ad.id, 'click') };
 
   if (look === 'inline') {
     return (
@@ -64,7 +64,7 @@ export function NativeAdCard({ ad, look }: { ad: PublicAd; look: 'card' | 'inlin
         <a {...link} className="group flex gap-3 sm:gap-4 items-center">
           {ad.image && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={ad.image} alt="" className="w-24 h-24 sm:w-32 sm:h-24 rounded-lg object-cover shrink-0" loading="lazy" />
+            <img src={ad.image} alt="" className="w-28 h-[84px] sm:w-40 sm:h-[120px] rounded-lg object-cover shrink-0" loading="lazy" />
           )}
           <span className="min-w-0">
             <span className="block font-bold text-[16px] sm:text-[17px] leading-snug text-gray-900 dark:text-white group-hover:underline">{ad.headline}</span>
