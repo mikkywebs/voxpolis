@@ -564,7 +564,8 @@ function Editor() {
               />
               <p className="text-[11px] text-gray-500 mt-2">
                 Leave an empty line between paragraphs. A line starting with <code>## </code> becomes a subheading. A last subheading called
-                &quot;What to watch&quot; becomes the closing box.
+                &quot;What to watch&quot; becomes the closing box. Paste a YouTube link (video or Short) and readers can play it inside the
+                story.
               </p>
             </div>
 

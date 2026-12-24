@@ -2,6 +2,8 @@ import { Fragment } from 'react';
 import AdSlot from '@/components/article/AdSlot';
 import AdSpace from '@/components/ads/AdSpace';
 import { ArticleData } from '@/lib/news';
+import { splitYouTube } from '@/lib/youtube';
+import YouTubeEmbed from '@/components/article/YouTubeEmbed';
 
 /**
  * Flexible story body (editorial v3): the shape follows the news.
@@ -9,6 +11,20 @@ import { ArticleData } from '@/lib/news';
  */
 // Story text: larger, comfortable line height, near-black for contrast (Source Serif 4).
 const P = 'text-[19px] sm:text-[21px] leading-[1.75] text-gray-900 dark:text-gray-100 tracking-[0.003em]';
+
+/** A paragraph; a YouTube link in it becomes a player under the text (the bare link is not shown). */
+export function Para({ text, className, title }: { text: string; className: string; title: string }) {
+  const { text: rest, videos } = splitYouTube(text);
+  if (!videos.length) return <p className={className}>{text}</p>;
+  return (
+    <>
+      {rest && <p className={className}>{rest}</p>}
+      {videos.map((v) => (
+        <YouTubeEmbed key={v.id} video={v} title={rest || title} />
+      ))}
+    </>
+  );
+}
 
 function paras(text?: string) {
   return (text || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -120,7 +136,7 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
         <div className="space-y-6">
           {lead.map((p, i) => (
             <Fragment key={i}>
-              <p className={i === 0 ? `${P} sm:text-[22px] font-semibold text-gray-950 dark:text-white` : P}>{p}</p>
+              <Para text={p} title={a.title} className={i === 0 ? `${P} sm:text-[22px] font-semibold text-gray-950 dark:text-white` : P} />
               {raAt.has(`l${i}`) && <ReadAlsoBox item={raAt.get(`l${i}`)!} />}
               {adAfter(`l${i}`)}
             </Fragment>
@@ -171,7 +187,7 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
               <div className="space-y-6">
                 {s.paragraphs.map((p, j) => (
                   <Fragment key={j}>
-                    <p className={P}>{p}</p>
+                    <Para text={p} title={a.title} className={P} />
                     {raAt.has(`s${i}-${j}`) && <ReadAlsoBox item={raAt.get(`s${i}-${j}`)!} />}
                     {adAfter(`s${i}-${j}`)}
                   </Fragment>
