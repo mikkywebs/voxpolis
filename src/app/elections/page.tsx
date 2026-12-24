@@ -4,8 +4,9 @@ import ArticleChrome from '@/components/article/ArticleChrome';
 import Footer from '@/components/layout/Footer';
 import { articlePath } from '@/lib/paths';
 import { daysUntil, Election, ElectionStory, formatElectionDate, getElections, storiesFor } from '@/lib/elections';
+import { publishedRaceSummaries, RaceSummary } from '@/lib/election-results';
 
-export const revalidate = 600;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Elections Calendar: Nigeria, Africa and the World',
@@ -30,7 +31,41 @@ function Countdown({ days }: { days: number | null }) {
   );
 }
 
-function Card({ e, stories }: { e: Election; stories: ElectionStory[] }) {
+function RaceLinks({ races }: { races: RaceSummary[] }) {
+  if (!races.length) return null;
+  return (
+    <div className="space-y-2">
+      {races.map((r) => {
+        const lead = r.contenders[0];
+        const started = r.status !== 'none' && (r.mode === 'seats' ? r.declaredSeats > 0 : r.declaredAreas > 0);
+        return (
+          <Link
+            key={r.slug}
+            href={`/elections/${r.slug}`}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-gray-200 dark:border-gray-800 px-3 py-2 hover:border-blue-500"
+          >
+            {r.status === 'counting' ? (
+              <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-black uppercase">Live</span>
+            ) : r.status === 'final' ? (
+              <span className="px-2 py-0.5 rounded-full bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-[11px] font-black uppercase">Final</span>
+            ) : null}
+            <span className="font-bold text-sm">{r.name.replace(/^.*?\d{4}\s*/, '') || r.name}</span>
+            {started && lead && (
+              <span className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="inline-block w-2 h-2 rounded-full mr-1 align-middle" style={{ background: lead.color }} />
+                {lead.short || lead.name} {r.mode === 'seats' ? `${lead.seats} seats` : `${lead.pct}%`} ·{' '}
+                {r.mode === 'seats' ? `${r.declaredSeats} of ${r.totalSeats} seats declared` : `${r.declaredAreas} of ${r.totalAreas} ${r.areaLabel.toLowerCase()}`}
+              </span>
+            )}
+            <span className="ml-auto text-sm font-bold text-blue-700 dark:text-blue-400">{started ? 'Results →' : 'Results page →'}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function Card({ e, stories, races = [] }: { e: Election; stories: ElectionStory[]; races?: RaceSummary[] }) {
   const days = daysUntil(e.election_date);
   const s = SECTION[e.section] || SECTION.WORLD;
   return (
@@ -50,6 +85,7 @@ function Card({ e, stories }: { e: Election; stories: ElectionStory[] }) {
         <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">{formatElectionDate(e)}</p>
       </div>
       {e.stakes && <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-200">{e.stakes}</p>}
+      <RaceLinks races={races} />
       {e.result && (
         <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-200">
           <strong>Result: </strong>
@@ -93,6 +129,8 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
     .slice(0, 12);
   const stories = await Promise.all([...upcoming, ...past].map((e) => storiesFor(e)));
   const storyOf = new Map([...upcoming, ...past].map((e, i) => [e.id, stories[i]]));
+  const races = await publishedRaceSummaries(60);
+  const racesOf = (id: string) => races.filter((r) => r.electionId === id);
 
   // Group upcoming by month
   const groups = new Map<string, Election[]>();
@@ -136,6 +174,13 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
           </nav>
         </header>
 
+        {races.some((r) => r.status === 'counting') && (
+          <section className="space-y-3 rounded-2xl border-2 border-red-200 dark:border-red-900 bg-white dark:bg-gray-900 p-4">
+            <h2 className="text-sm font-black uppercase tracking-[0.15em] text-red-600">Counting now</h2>
+            <RaceLinks races={races.filter((r) => r.status === 'counting')} />
+          </section>
+        )}
+
         {upcoming.length === 0 ? (
           <p className="text-gray-500">No upcoming elections listed yet.</p>
         ) : (
@@ -144,7 +189,7 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
               <h2 className="text-sm font-black uppercase tracking-[0.15em] text-gray-500">{month}</h2>
               <ul className="space-y-4">
                 {list.map((e) => (
-                  <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} />
+                  <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} races={racesOf(e.id)} />
                 ))}
               </ul>
             </section>
@@ -156,7 +201,7 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
             <h2 className="text-sm font-black uppercase tracking-[0.15em] text-gray-500">Recent elections</h2>
             <ul className="space-y-4">
               {past.map((e) => (
-                <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} />
+                <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} races={racesOf(e.id)} />
               ))}
             </ul>
           </section>

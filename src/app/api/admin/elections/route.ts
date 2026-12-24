@@ -20,6 +20,14 @@ export async function POST(req: NextRequest) {
   if (!auth.authorized) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const b = await req.json().catch(() => ({}));
 
+  if (b.action === 'publish') {
+    const id = clean(b.id, 60);
+    if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+    await supabaseAdmin.from('elections').update({ published: b.published === true, updated_at: new Date().toISOString() }).eq('id', id);
+    revalidatePath('/elections');
+    return NextResponse.json({ ok: true });
+  }
+
   if (b.action === 'delete') {
     const id = clean(b.id, 60);
     if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });

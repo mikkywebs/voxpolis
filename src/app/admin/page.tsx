@@ -712,7 +712,7 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Shortcuts */}
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                 <Link href="/admin/write" className="rounded-2xl bg-blue-600 hover:bg-blue-500 p-4 font-black text-white text-sm">
                   + Write a story
                   <span className="block text-[11px] font-semibold text-blue-100 mt-1">Open the editor</span>
@@ -724,6 +724,10 @@ export default function AdminDashboardPage() {
                 <Link href="/admin/ads" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-amber-500 p-4 font-black text-white text-sm">
                   Ads manager
                   <span className="block text-[11px] font-semibold text-gray-400 mt-1">Bookings, prices, reports</span>
+                </Link>
+                <Link href="/admin/results" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-red-500 p-4 font-black text-white text-sm">
+                  Election results
+                  <span className="block text-[11px] font-semibold text-gray-400 mt-1">Live scoreboard entry</span>
                 </Link>
                 <Link href="/admin/elections" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-blue-600 p-4 font-black text-white text-sm">
                   Elections calendar
