@@ -3,7 +3,7 @@
  * the booking form and the admin ads manager, so the price is always calculated the same way.
  */
 
-export type Placement = 'any' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
+export type Placement = 'any' | 'header' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
 export type Section = 'ALL' | 'NG' | 'AFRICA' | 'WORLD';
 export type Share = 'exclusive' | 'shared';
 
@@ -20,7 +20,7 @@ export interface AdSettings {
 
 export const DEFAULT_AD_SETTINGS: AdSettings = {
   currency: 'NGN',
-  daily: { rail: 3000, grid_card: 5000, story_inline: 6000, story_end: 4000, any: 2500 },
+  daily: { header: 5000, rail: 3000, grid_card: 5000, story_inline: 6000, story_end: 4000, any: 2500 },
   section_factor: { ALL: 1, NG: 0.8, AFRICA: 0.5, WORLD: 0.5 },
   shared_factor: 0.4,
   discounts: [
@@ -39,6 +39,13 @@ export interface AdImageSize {
   shows: string;
 }
 export const PLACEMENTS: { key: Placement; name: string; where: string; devices: string; image: AdImageSize }[] = [
+  {
+    key: 'header',
+    name: 'Header banner',
+    where: 'Across the top of every story, the homepage and section pages, just under the menu',
+    devices: 'Phones and computers',
+    image: { design: '1456 × 180 px', ratio: '728:90 banner', shows: '728 × 90 on computers, full width (about 360 × 45) on phones' },
+  },
   {
     key: 'story_inline',
     name: 'Inside stories',

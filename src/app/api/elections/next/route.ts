@@ -30,8 +30,22 @@ export async function GET(req: NextRequest) {
 
   const all = elections.filter((e) => e.status === 'upcoming' && (daysUntil(e.election_date) ?? 0) >= 0 && e.election_date);
   const pick = all.find((e) => e.section === section) || all[0];
+  // Calendar for the side widget: next upcoming elections across all sections (the widget filters by tab).
+  const slugOf = new Map<string, string>();
+  races.forEach((r) => !slugOf.has(r.electionId) && slugOf.set(r.electionId, r.slug));
+  const upcoming = all.concat(elections.filter((e) => e.status === 'upcoming' && !e.election_date)).slice(0, 16).map((e) => ({
+    id: e.id,
+    country: e.country,
+    section: e.section,
+    type: e.election_type,
+    date: formatElectionDate(e),
+    days: daysUntil(e.election_date),
+    results: slugOf.get(e.id) || null,
+  }));
+
   return NextResponse.json({
     live,
+    upcoming,
     election: pick ? { name: `${pick.country} ${pick.election_type}`, date: formatElectionDate(pick), days: daysUntil(pick.election_date) } : null,
   });
 }
