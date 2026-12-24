@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { viewsLabel } from '@/lib/views';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import ArticleChrome from '@/components/article/ArticleChrome';
@@ -214,6 +215,7 @@ export default async function ArticlePage({ params }: Props) {
                   <span>Updated <time dateTime={a.updated_at}>{formatDate(a.updated_at)}</time></span>
                 )}
                 <span>{minutes} min read</span>
+                {viewsLabel(a.views_count) && <span>{viewsLabel(a.views_count)}</span>}
               </div>
             </header>
 

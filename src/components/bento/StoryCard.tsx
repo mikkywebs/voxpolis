@@ -1,5 +1,6 @@
 'use client';
 
+import { viewsLabel } from '@/lib/views';
 import { useState, useEffect } from 'react';
 import { getCountryByCode } from '@/config/countries';
 import Link from 'next/link';
@@ -99,10 +100,10 @@ export default function StoryCard({
           {/* Time & Views */}
           <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-neutral-400 mt-3 mb-2 font-medium">
             <span>{formattedTime}</span>
-            {effectiveViews > 0 && (
+            {viewsLabel(effectiveViews) && (
               <span className="flex items-center gap-1 font-semibold text-gray-500 dark:text-neutral-400 bg-gray-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full">
                 <Eye className="w-3 h-3 text-blue-500" />
-                <span>{effectiveViews}</span>
+                <span>{viewsLabel(effectiveViews)}</span>
               </span>
             )}
           </div>
@@ -164,10 +165,10 @@ export default function StoryCard({
             {getCountryByCode(article.country_code).name}
           </span>
           <div className="flex items-center gap-2 text-[11px] text-gray-400 dark:text-neutral-500">
-            {effectiveViews > 0 && (
+            {viewsLabel(effectiveViews) && (
               <span className="flex items-center gap-1 font-semibold text-gray-500 dark:text-neutral-400 bg-gray-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full">
                 <Eye className="w-3 h-3 text-blue-500" />
-                <span>{effectiveViews}</span>
+                <span>{viewsLabel(effectiveViews)}</span>
               </span>
             )}
             <span>{formattedTime}</span>
