@@ -17,6 +17,7 @@ export interface Election {
   source_name: string | null;
   source_url: string | null;
   updated_at: string;
+  published?: boolean;
 }
 
 export interface ElectionStory {
@@ -28,7 +29,11 @@ export interface ElectionStory {
 
 export async function getElections(): Promise<Election[]> {
   try {
-    const { data } = await supabaseAdmin.from('elections').select('*').order('election_date', { ascending: true, nullsFirst: false });
+    const { data } = await supabaseAdmin
+      .from('elections')
+      .select('*')
+      .eq('published', true) // drafts stay hidden until the editor shows them
+      .order('election_date', { ascending: true, nullsFirst: false });
     return (data || []) as Election[];
   } catch {
     return [];

@@ -104,6 +104,15 @@ export default function AdminElectionsPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const publish = async (e: Election, on: boolean) => {
+    try {
+      await call({ action: 'publish', id: e.id, published: on });
+      await load();
+    } catch (x: any) {
+      setErr(x.message);
+    }
+  };
+
   const remove = async (e: Election) => {
     if (!window.confirm(`Remove "${e.country}: ${e.election_type}" from the calendar?`)) return;
     try {
@@ -135,6 +144,7 @@ export default function AdminElectionsPage() {
           </div>
           <div className="flex gap-3 text-sm">
             <Link href="/admin" className="text-blue-600 hover:underline">Admin home</Link>
+            <Link href="/admin/results" className="text-blue-600 hover:underline font-bold">Live results →</Link>
             <Link href="/elections" target="_blank" className="text-blue-600 hover:underline">View page ↗</Link>
           </div>
         </header>
@@ -225,6 +235,20 @@ export default function AdminElectionsPage() {
                 {e.status !== 'upcoming' && <span className="ml-2 text-xs text-gray-500">({e.status})</span>}
               </span>
               <span className="text-xs text-gray-500">{e.section === 'NG' ? 'Nigeria' : e.section === 'AFRICA' ? 'Africa' : 'World'}</span>
+              {(e as any).published === false ? (
+                <button
+                  type="button"
+                  onClick={() => publish(e, true)}
+                  className="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs"
+                  title="Draft: not on the public calendar yet. Check the date and source, then press to show it."
+                >
+                  Draft · Show on site
+                </button>
+              ) : (
+                <button type="button" onClick={() => publish(e, false)} className="px-2 py-1 text-xs font-bold text-gray-500" title="Hide from the public calendar">
+                  Hide
+                </button>
+              )}
               <button type="button" onClick={() => edit(e)} className="px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 font-bold text-xs">Edit</button>
               <button type="button" onClick={() => remove(e)} className="px-2 py-1 text-xs font-bold text-red-600">Remove</button>
             </li>

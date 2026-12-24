@@ -98,14 +98,30 @@ export default function LeftWidgetRail({
 
   // --- 3. Next election (from the elections calendar) ---
   const [nextElection, setNextElection] = useState<{ name: string; date: string; days: number | null } | null>(null);
+  const [liveRace, setLiveRace] = useState<{
+    slug: string;
+    name: string;
+    status: string;
+    mode: string;
+    progress: string;
+    top: { name: string; short: string | null; color: string; pct: number; seats: number }[];
+  } | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch(`/api/elections/next?section=${country.code}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => alive && setNextElection(d?.election || null))
-      .catch(() => {});
+    const load = () =>
+      fetch(`/api/elections/next?section=${country.code}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!alive) return;
+          setNextElection(d?.election || null);
+          setLiveRace(d?.live || null);
+        })
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 60_000); // keeps the live results box fresh on election night
     return () => {
       alive = false;
+      clearInterval(t);
     };
   }, [country.code]);
 
@@ -137,6 +153,53 @@ export default function LeftWidgetRail({
   );
 
   // Render for mobile interleaved strip
+  // Live results (while counting, and 3 days after the final result), otherwise the next election.
+  const liveBox = liveRace && (
+        <Link
+          href={`/elections/${liveRace.slug}`}
+          className="block rounded-2xl border-2 border-red-200 dark:border-red-900 bg-white dark:bg-neutral-900 p-4 hover:border-red-400 transition"
+        >
+          <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-red-600 mb-1">
+            {liveRace.status === 'counting' && <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" aria-hidden="true" />}
+            {liveRace.status === 'counting' ? 'Live results' : 'Final result'}
+          </span>
+          <span className="block text-sm font-extrabold text-gray-900 dark:text-white">{liveRace.name}</span>
+          <span className="block text-xs text-gray-500 mt-0.5">{liveRace.progress}</span>
+          <ul className="mt-2 space-y-1.5">
+            {liveRace.top.map((c) => (
+              <li key={c.name}>
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="truncate text-gray-800 dark:text-gray-200">{c.short || c.name}</span>
+                  <span className="tabular-nums">{liveRace.mode === 'seats' ? `${c.seats} seats` : `${c.pct}%`}</span>
+                </div>
+                {liveRace.mode !== 'seats' && (
+                  <div className="h-1.5 rounded-full bg-gray-100 dark:bg-neutral-800 overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, c.pct)}%`, background: c.color }} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <span className="block mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">Full results →</span>
+        </Link>
+      );
+  const electionBox = nextElection && !liveRace && (
+        <Link
+          href="/elections"
+          className="block rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 hover:border-blue-400 transition"
+        >
+          <span className="block text-xs font-black uppercase tracking-wider text-gray-500 mb-1">Next election</span>
+          <span className="block text-sm font-extrabold text-gray-900 dark:text-white">{nextElection.name}</span>
+          <span className="block text-xs text-gray-600 dark:text-gray-400 mt-0.5">{nextElection.date}</span>
+          {nextElection.days != null && (
+            <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold">
+              {nextElection.days === 0 ? 'Today' : `In ${nextElection.days} day${nextElection.days === 1 ? '' : 's'}`}
+            </span>
+          )}
+          <span className="block mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">Elections calendar →</span>
+        </Link>
+      );
+
   if (variant === 'mobile_strip') {
     return (
       <div className="w-full space-y-3 lg:hidden my-4">
@@ -181,6 +244,8 @@ export default function LeftWidgetRail({
           </>
         )}
 
+        {liveBox}
+        {electionBox}
         {whatsappBox}
         {cpoll && <ReaderPoll poll={cpoll} variant="rail" label={`Reader poll · ${country.name}`} />}
       </div>
@@ -281,23 +346,8 @@ export default function LeftWidgetRail({
         </section>
       )}
 
-      {/* Widget 3: Next election */}
-      {nextElection && (
-        <Link
-          href="/elections"
-          className="block rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 hover:border-blue-400 transition"
-        >
-          <span className="block text-xs font-black uppercase tracking-wider text-gray-500 mb-1">Next election</span>
-          <span className="block text-sm font-extrabold text-gray-900 dark:text-white">{nextElection.name}</span>
-          <span className="block text-xs text-gray-600 dark:text-gray-400 mt-0.5">{nextElection.date}</span>
-          {nextElection.days != null && (
-            <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold">
-              {nextElection.days === 0 ? 'Today' : `In ${nextElection.days} day${nextElection.days === 1 ? '' : 's'}`}
-            </span>
-          )}
-          <span className="block mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">Elections calendar →</span>
-        </Link>
-      )}
+      {liveBox}
+      {electionBox}
 
       {/* Widget 4: WhatsApp channel */}
       {whatsappBox}
