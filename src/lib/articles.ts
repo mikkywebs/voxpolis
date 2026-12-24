@@ -14,7 +14,7 @@ import { cleanTitle, isUsablePhoto } from '@/lib/site';
 // Every column a page uses, without the editor-only ones (source facts, accuracy-check results, checklist ticks),
 // which made story lists too big for the page cache (2 MB limit).
 const LIST_COLUMNS =
-  'id,slug,title,snippet,content,ai_analysis,read_also_article_id,affiliate_link_url,affiliate_link_label,country_code,language,category,image_mode,original_image_url,ai_image_url,source_name,source_url,is_breaking,tags,views_count,total_reading_time_seconds,created_at,updated_at,dek,key_points,analysis,background,what_next,seo_title,meta_description,importance,actors,source_published_at,word_count,editorial_version,status,image_credit,image_license,image_page_url,review_status,reviewed_at,reviewed_by,previous_slug,story_type,lead,sections,what_to_watch,sources,origin,focus_keyword,image_alt,is_featured,featured_at,secondary_keywords';
+  'id,slug,title,snippet,content,ai_analysis,read_also_article_id,affiliate_link_url,affiliate_link_label,country_code,language,category,image_mode,original_image_url,ai_image_url,source_name,source_url,is_breaking,tags,views_count,total_reading_time_seconds,created_at,updated_at,dek,key_points,analysis,background,what_next,seo_title,meta_description,importance,actors,source_published_at,word_count,editorial_version,status,image_credit,image_license,image_page_url,review_status,reviewed_at,reviewed_by,previous_slug,story_type,lead,sections,what_to_watch,sources,origin,focus_keyword,image_alt,is_featured,featured_at,secondary_keywords,edited_at';
 
 function rowToArticle(r: any): ArticleData {
   return {
@@ -55,6 +55,7 @@ function rowToArticle(r: any): ArticleData {
     total_reading_time_seconds: r.total_reading_time_seconds || 180,
     created_at: r.created_at,
     updated_at: r.updated_at || undefined,
+    edited_at: r.edited_at || undefined,
     dek: r.dek || undefined,
     key_points: r.key_points || undefined,
     analysis: r.analysis || undefined,
@@ -195,12 +196,12 @@ export async function getSitemapEntries(limit = 5000): Promise<{ slug: string; c
   return safe(async () => {
     const { data, error } = await supabaseAdmin
       .from('articles')
-      .select('slug, country_code, created_at, updated_at, title')
+      .select('slug, country_code, created_at, updated_at, edited_at, reviewed_at, title')
       .eq('review_status', 'approved')
       .order('created_at', { ascending: false })
       .limit(limit);
     if (error) throw error;
-    return (data || []).filter(isPublished).map((r: any) => ({ slug: r.slug, country_code: r.country_code, created_at: r.created_at, updated_at: r.updated_at || undefined, title: cleanTitle(r.title) }));
+    return (data || []).filter(isPublished).map((r: any) => ({ slug: r.slug, country_code: r.country_code, created_at: r.created_at, updated_at: r.edited_at || r.reviewed_at || r.created_at, title: cleanTitle(r.title) }));
   }, []);
 }
 
