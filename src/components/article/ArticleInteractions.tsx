@@ -10,6 +10,10 @@ import { CommentInputForm, CommentList, CommentItem } from '@/components/article
 import { createClient } from '@/lib/supabase/client';
 import { getCountryByCode } from '@/config/countries';
 import { articlePath } from '@/lib/paths';
+import dynamic from 'next/dynamic';
+
+// Loaded only when a reader hits a milestone, so normal page loads stay light.
+const MilestoneCelebration = dynamic(() => import('@/components/article/MilestoneCelebration'), { ssr: false });
 
 interface Props {
   part: 'top' | 'bottom';
@@ -46,13 +50,33 @@ export default function ArticleInteractions({ part, articleId, slug, title, dek,
   const path = articlePath({ slug, country_code: countryCode });
   const requireAuth = () => router.push(`/login?redirect=${encodeURIComponent(path)}`);
 
+  const [milestone, setMilestone] = useState<number | null>(null);
   useEffect(() => {
     if (part !== 'top') return;
+    // One view per reader per story every 12 hours (reloads and back-button visits are not counted again).
+    const key = `vx_viewed_${articleId}`;
+    try {
+      const last = Number(localStorage.getItem(key) || 0);
+      if (Date.now() - last < 12 * 3600_000) return;
+      localStorage.setItem(key, String(Date.now()));
+    } catch {}
     fetch('/api/views', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ articleId, slug, title, countryCode, isMember: !!member }),
-    }).catch(() => {});
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d?.milestone) return;
+        // At most one celebration per reader per day.
+        try {
+          const shown = Number(localStorage.getItem('vx_milestone_shown') || 0);
+          if (Date.now() - shown < 24 * 3600_000) return;
+          localStorage.setItem('vx_milestone_shown', String(Date.now()));
+        } catch {}
+        setMilestone(d.milestone);
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [part, articleId]);
 
@@ -87,6 +111,7 @@ export default function ArticleInteractions({ part, articleId, slug, title, dek,
           <SocialShareButtons title={title} slug={slug} path={path} />
         </div>
         <SocialLinks />
+        {milestone && <MilestoneCelebration count={milestone} onClose={() => setMilestone(null)} />}
       </div>
     );
   }

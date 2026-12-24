@@ -8,6 +8,7 @@ export const SOCIAL = {
   whatsapp: { name: 'WhatsApp', handle: 'WhatsApp Channel', url: 'https://whatsapp.com/channel/0029Vb9UrdU9MF98nBZ87i07' },
   x: { name: 'X', handle: '@voxpolis', url: 'https://x.com/voxpolis' },
   facebook: { name: 'Facebook', handle: 'Voxpolis', url: 'https://www.facebook.com/voxpolis' },
+  youtube: { name: 'YouTube', handle: '@voxpolis.politics', url: 'https://www.youtube.com/@voxpolis.politics' },
 };
 export const SITE_DESCRIPTION =
   'Voxpolis explains the day’s political news from Nigeria, Africa and the world in clear, original reporting: what happened, why it matters, and what comes next.';

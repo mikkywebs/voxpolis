@@ -6,6 +6,7 @@ export interface ViewEvent {
   title?: string;
   countryCode?: string;
   isMember?: boolean;
+  skipDatabase?: boolean; // /api/views counts in the database itself
 }
 
 export interface TrackedArticleStats {
@@ -67,8 +68,8 @@ class AnalyticsStore {
     }
     this.articleStats.set(key, existing);
 
-    // Asynchronously update Supabase articles table if article exists
-    if (event.articleId) {
+    // The database count is now updated by /api/views (increment_article_views); old callers still sync here.
+    if (event.articleId && !event.skipDatabase) {
       this.syncToSupabase(event.articleId).catch(() => {});
     }
 
@@ -87,10 +88,8 @@ class AnalyticsStore {
 
         if (data) {
           const newViews = (data.views_count || 0) + 1;
-          await supabaseAdmin
-            .from('articles')
-            .update({ views_count: newViews, updated_at: new Date().toISOString() })
-            .eq('id', articleId);
+          // A view is not an edit: never change updated_at here.
+          await supabaseAdmin.from('articles').update({ views_count: newViews }).eq('id', articleId);
         }
       }
     } catch {}
