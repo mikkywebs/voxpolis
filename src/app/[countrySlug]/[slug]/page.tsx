@@ -9,7 +9,7 @@ import AdSlot from '@/components/article/AdSlot';
 import AdSpace, { HeaderAd } from '@/components/ads/AdSpace';
 import ElectionsWidget from '@/components/elections/ElectionsWidget';
 import MostRead from '@/components/article/MostRead';
-import StoryBody, { readAlsoCount } from '@/components/article/StoryBody';
+import StoryBody, { Para, readAlsoCount } from '@/components/article/StoryBody';
 import Footer from '@/components/layout/Footer';
 import { getCountryByCode, getCountrySlug } from '@/config/countries';
 import { getArticleBySlug, getArticleByPreviousSlug, getMostRead, getRelated } from '@/lib/articles';
@@ -261,7 +261,7 @@ export default async function ArticlePage({ params }: Props) {
 
             <div className="text-base sm:text-[17px] leading-relaxed sm:leading-8 text-gray-800 dark:text-gray-200 space-y-5">
               {body.slice(0, mid).map((p, i) => (
-                <p key={i}>{p}</p>
+                <Para key={i} text={p} title={a.title} className="" />
               ))}
             </div>
 
@@ -269,7 +269,7 @@ export default async function ArticlePage({ params }: Props) {
 
             <div className="text-base sm:text-[17px] leading-relaxed sm:leading-8 text-gray-800 dark:text-gray-200 space-y-5">
               {body.slice(mid).map((p, i) => (
-                <p key={i}>{p}</p>
+                <Para key={i} text={p} title={a.title} className="" />
               ))}
             </div>
 
@@ -278,7 +278,7 @@ export default async function ArticlePage({ params }: Props) {
                 <h2 id="what-it-means" className="text-xl font-black text-gray-900 dark:text-white">What it means</h2>
                 <div className="text-base sm:text-[17px] leading-relaxed sm:leading-8 text-gray-800 dark:text-gray-200 space-y-4">
                   {analysis.map((p, i) => (
-                    <p key={i}>{p}</p>
+                    <Para key={i} text={p} title={a.title} className="" />
                   ))}
                 </div>
               </section>
