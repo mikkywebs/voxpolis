@@ -59,7 +59,7 @@ export default async function HomePage() {
         logo: { '@type': 'ImageObject', url: `${SITE_URL}/voxpolis-icon.png` },
         correctionsPolicy: `${SITE_URL}/corrections`,
         publishingPrinciples: `${SITE_URL}/about`,
-        sameAs: [SOCIAL.x.url, SOCIAL.facebook.url, SOCIAL.whatsapp.url],
+        sameAs: [SOCIAL.x.url, SOCIAL.facebook.url, SOCIAL.youtube.url, SOCIAL.whatsapp.url],
       },
       {
         '@type': 'WebSite',
