@@ -111,19 +111,26 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
 
   // Image ads: only the picture, with a "Sponsored ⓘ" tag. Text is shown only when there is no image.
   if (ad.image) {
+    // Keep the image's own shape (never crop the advertiser's design). Only very tall images are limited, and then shown whole.
     const shape =
       look === 'banner'
-        ? 'w-full max-w-[728px] mx-auto aspect-[728/90]'
+        ? 'w-full max-w-[728px] mx-auto'
         : look === 'card'
-          ? 'w-full h-full min-h-[180px]'
+          ? 'w-full h-full min-h-[180px] flex items-center justify-center'
           : look === 'inline'
-            ? 'not-prose w-full max-w-[300px] mx-auto my-2 aspect-[6/5]' // inside and at the end of stories: 300 × 250
-            : 'w-full aspect-[6/5]'; // side column: 300 × 250
+            ? 'not-prose w-full max-w-[300px] mx-auto my-2' // inside and at the end of stories: 300 wide
+            : 'w-full'; // side column: 300 wide
+    const img =
+      look === 'banner'
+        ? 'block w-full h-auto max-h-[250px] object-contain mx-auto'
+        : look === 'card'
+          ? 'block w-full h-full object-contain'
+          : 'block w-full h-auto max-h-[600px] object-contain';
     return (
       <aside ref={ref} aria-label="Advertisement" className={`relative font-sans rounded-xl overflow-hidden bg-gray-100 dark:bg-neutral-800 ${shape}`}>
         <a {...link} className="block w-full h-full" title={ad.headline}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ad.image} alt={ad.headline} className="block w-full h-full object-cover" loading={look === 'banner' ? 'eager' : 'lazy'} />
+          <img src={ad.image} alt={ad.headline} className={img} loading={look === 'banner' ? 'eager' : 'lazy'} />
         </a>
         <AdInfoTag ad={ad} />
         {ad.political && (
