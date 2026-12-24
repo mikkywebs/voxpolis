@@ -1,5 +1,6 @@
 'use client';
 
+import { viewsLabel } from '@/lib/views';
 import { useState, useEffect } from 'react';
 import { getCountryByCode } from '@/config/countries';
 import Link from 'next/link';
@@ -90,15 +91,10 @@ export default function FeedCard({ article, index, onCardClick }: FeedCardProps)
           </span>
           <div className="flex items-center gap-2 text-gray-400 text-[11px]">
             {/* Viewer counter badge: Hidden at 0 views, displayed only when real visitors click */}
-            {effectiveViews > 0 && (
+            {viewsLabel(effectiveViews) && (
               <span className="flex items-center gap-1 font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700/60 px-2 py-0.5 rounded-full">
                 <Eye className="w-3 h-3 text-blue-500" />
-                <span>
-                  {effectiveViews >= 1000
-                    ? `${(effectiveViews / 1000).toFixed(1)}k`
-                    : effectiveViews.toLocaleString()}{' '}
-                  {effectiveViews === 1 ? 'view' : 'views'}
-                </span>
+                <span>{viewsLabel(effectiveViews)}</span>
               </span>
             )}
             <span className="font-medium text-gray-400">{formattedTime}</span>
