@@ -16,11 +16,12 @@ import { adsAllowedHere } from '@/components/ads/AdScripts';
  *             NEXT_PUBLIC_MONETAG_ZONE_SIDEBAR, NEXT_PUBLIC_MONETAG_ZONE_IN_ARTICLE, NEXT_PUBLIC_MONETAG_ZONE_SKYSCRAPER
  */
 
-type Location = 'sidebar' | 'below_dek' | 'mid_article' | 'below_sources' | 'skyscraper_left' | 'skyscraper_right';
+type Location = 'sidebar' | 'leaderboard' | 'below_dek' | 'mid_article' | 'below_sources' | 'skyscraper_left' | 'skyscraper_right';
 type Group = 'SIDEBAR' | 'IN_ARTICLE' | 'SKYSCRAPER';
 
 const GROUP: Record<Location, Group> = {
   sidebar: 'SIDEBAR',
+  leaderboard: 'IN_ARTICLE',
   below_dek: 'IN_ARTICLE',
   mid_article: 'IN_ARTICLE',
   below_sources: 'IN_ARTICLE',

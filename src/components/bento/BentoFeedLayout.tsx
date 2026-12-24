@@ -4,7 +4,7 @@ import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BentoHeader from './BentoHeader';
 import BreakingTicker from './BreakingTicker';
-import { NativeAdCard, useBookedAd } from '@/components/ads/AdSpace';
+import { HeaderAd, NativeAdCard, useBookedAd } from '@/components/ads/AdSpace';
 import LeftWidgetRail from './LeftWidgetRail';
 import HeroPopularitySlider from './HeroPopularitySlider';
 import { pickFeatured } from '@/lib/featured';
@@ -141,6 +141,9 @@ export default function BentoFeedLayout({
 
       {/* 2. Breaking News Ticker Bar */}
       <BreakingTicker articles={articles} countryCode={selectedCountry.code} />
+
+      {/* Header banner (booked banner, otherwise AdSense, otherwise nothing) */}
+      <HeaderAd section={selectedCountry.code} />
 
       {/* 3. Main Bento Feed Area */}
       <main className="flex-1 max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">

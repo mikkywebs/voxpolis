@@ -5,7 +5,8 @@ import ArticleChrome from '@/components/article/ArticleChrome';
 import ArticleInteractions from '@/components/article/ArticleInteractions';
 import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
-import AdSpace from '@/components/ads/AdSpace';
+import AdSpace, { HeaderAd } from '@/components/ads/AdSpace';
+import ElectionsWidget from '@/components/elections/ElectionsWidget';
 import StoryBody, { readAlsoCount } from '@/components/article/StoryBody';
 import Footer from '@/components/layout/Footer';
 import { getCountryByCode, getCountrySlug } from '@/config/countries';
@@ -172,11 +173,21 @@ export default async function ArticlePage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <ArticleChrome countryCode={country.code} />
 
-      <div className="relative flex justify-center w-full max-w-[1500px] mx-auto px-4 sm:px-6">
-        {/* Left side column (wide screens, 1440px+): a second side ad, never the same as the right one. Takes no room when empty. */}
-        <aside className="hidden min-[1440px]:block shrink-0">
-          <div className="sticky top-20">
-            <AdSpace placement="rail" pos={2} section={a.country_code} adsense="sidebar" isAllowed={approved} wrapClassName="w-[300px] mr-8" />
+      {/* Header banner, just under the menu (booked banner, otherwise AdSense, otherwise nothing). */}
+      <HeaderAd section={a.country_code} isAllowed={approved} />
+
+      {/*
+        Three columns on computers:
+        - left (1280px+): elections widget, then a side ad that stays in view
+        - story
+        - right (1024px+): side ad that stays in view
+        Both side columns start level with the story and keep their width, so the page does not jump when an ad loads.
+      */}
+      <div className="relative flex justify-center gap-8 w-full max-w-[1500px] mx-auto px-4 sm:px-6">
+        <aside className="hidden xl:block shrink-0 w-[300px] pt-8" aria-label="Elections and sponsored">
+          <ElectionsWidget section={a.country_code} />
+          <div className="sticky top-20 mt-6">
+            <AdSpace placement="rail" pos={2} section={a.country_code} adsense="sidebar" isAllowed={approved} />
           </div>
         </aside>
 
@@ -367,12 +378,15 @@ export default async function ArticlePage({ params }: Props) {
               </Link>
             </section>
           )}
+          {/* Phones and tablets have no left column, so the elections box comes after the story. */}
+          <div className="xl:hidden mt-10">
+            <ElectionsWidget section={a.country_code} limit={4} />
+          </div>
         </main>
 
-        {/* Right side column (laptops and up, 1024px+): the main side ad, 300 wide like the homepage. */}
-        <aside className="hidden lg:block shrink-0">
+        <aside className="hidden lg:block shrink-0 w-[300px] pt-8" aria-label="Sponsored">
           <div className="sticky top-20">
-            <AdSpace placement="rail" section={a.country_code} adsense="sidebar" isAllowed={approved} wrapClassName="w-[300px] ml-8" />
+            <AdSpace placement="rail" section={a.country_code} adsense="sidebar" isAllowed={approved} />
           </div>
         </aside>
       </div>

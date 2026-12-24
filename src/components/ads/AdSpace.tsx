@@ -12,8 +12,8 @@ import { adsAllowedHere } from '@/components/ads/AdScripts';
  *   3. otherwise nothing at all: no empty box, no "your ad here".
  */
 
-type Placement = 'rail' | 'grid_card' | 'story_inline' | 'story_end';
-type AdsenseLocation = 'sidebar' | 'below_dek' | 'mid_article' | 'below_sources' | 'skyscraper_left' | 'skyscraper_right';
+type Placement = 'header' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
+type AdsenseLocation = 'sidebar' | 'leaderboard' | 'below_dek' | 'mid_article' | 'below_sources' | 'skyscraper_left' | 'skyscraper_right';
 
 interface PublicAd {
   id: string;
@@ -34,7 +34,7 @@ function send(id: string, kind: 'view' | 'click') {
   } catch {}
 }
 
-export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look: 'card' | 'inline' | 'rail'; preview?: boolean }) {
+export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look: 'card' | 'inline' | 'rail' | 'banner'; preview?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   // Count a view once at least half of the ad has been on screen for a second.
   useEffect(() => {
@@ -56,6 +56,29 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
 
   const label = ad.political ? `Paid political advertisement · ${ad.political}` : `Sponsored · ${ad.advertiser}`;
   const link = { href: ad.url, target: '_blank', rel: 'sponsored noopener', onClick: () => !preview && send(ad.id, 'click') };
+
+  // Header banner: 728 × 90 image (designed at 1456 × 180); a text strip if there is no image.
+  if (look === 'banner') {
+    return (
+      <aside ref={ref} aria-label="Advertisement" className="font-sans w-full max-w-[728px] mx-auto">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1 text-center">{label}</p>
+        <a {...link} className="group block rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900">
+          {ad.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={ad.image} alt={ad.headline} className="block w-full aspect-[728/90] object-cover" />
+          ) : (
+            <span className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="min-w-0">
+                <span className="block font-extrabold text-[15px] text-gray-900 dark:text-white truncate group-hover:underline">{ad.headline}</span>
+                {ad.text && <span className="hidden sm:block text-[13px] text-gray-600 dark:text-gray-300 truncate">{ad.text}</span>}
+              </span>
+              <span className="shrink-0 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[13px] font-bold">{ad.cta}</span>
+            </span>
+          )}
+        </a>
+      </aside>
+    );
+  }
 
   if (look === 'inline') {
     return (
@@ -131,13 +154,27 @@ export default function AdSpace({
   section?: string;
   adsense?: AdsenseLocation; // AdSense space to use when nothing is booked; leave out for "booked ads only"
   isAllowed?: boolean;
-  look?: 'card' | 'inline' | 'rail';
+  look?: 'card' | 'inline' | 'rail' | 'banner';
   pos?: 1 | 2; // 2 = a second space of the same kind on the page (shows a different ad, or nothing)
   wrapClassName?: string; // applied only when something shows, so an empty space takes no room
 }) {
   const { ready, ad, ok } = useBookedAd(placement, section, isAllowed, pos);
   if (!ready || !ok) return null;
   const wrap = (el: JSX.Element) => (wrapClassName ? <div className={wrapClassName}>{el}</div> : el);
-  if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' ? 'rail' : 'card')} />);
+  if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' ? 'rail' : placement === 'header' ? 'banner' : 'card')} />);
   return adsense && adProviderReady(adsense) ? wrap(<AdSlot slotLocation={adsense} isAllowed={isAllowed} />) : null;
+}
+
+/** Banner under the site header: a booked header ad, otherwise AdSense, otherwise nothing (takes no room). */
+export function HeaderAd({ section = 'ALL', isAllowed = true }: { section?: string; isAllowed?: boolean }) {
+  return (
+    <AdSpace
+      placement="header"
+      section={section}
+      adsense="leaderboard"
+      isAllowed={isAllowed}
+      look="banner"
+      wrapClassName="w-full max-w-[1500px] mx-auto px-4 sm:px-6 pt-4"
+    />
+  );
 }

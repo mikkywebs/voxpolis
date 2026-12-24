@@ -7,6 +7,7 @@ import { AqiLevel, WeatherData } from '@/lib/weather';
 import { ArticleData } from '@/lib/news';
 import ReaderPoll, { ReaderPollData } from '@/components/poll/ReaderPoll';
 import AdSpace from '@/components/ads/AdSpace';
+import ElectionsWidget from '@/components/elections/ElectionsWidget';
 import { SOCIAL } from '@/lib/site';
 import { articlePath } from '@/lib/paths';
 import {
@@ -346,8 +347,8 @@ export default function LeftWidgetRail({
         </section>
       )}
 
-      {liveBox}
-      {electionBox}
+      {/* Elections: live results while counting, then the upcoming calendar with tabs */}
+      <ElectionsWidget section={country.code} limit={5} />
 
       {/* Widget 4: WhatsApp channel */}
       {whatsappBox}

@@ -54,7 +54,9 @@ export interface PublicAd {
 export async function getAdSettings(): Promise<AdSettings> {
   try {
     const { data } = await supabaseAdmin.from('ad_settings').select('settings').eq('id', 1).maybeSingle();
-    return { ...DEFAULT_AD_SETTINGS, ...((data?.settings as Partial<AdSettings>) || {}) };
+    const saved = (data?.settings as Partial<AdSettings>) || {};
+    // Merge the daily rates too, so a new ad space gets its default price until the editor sets one.
+    return { ...DEFAULT_AD_SETTINGS, ...saved, daily: { ...DEFAULT_AD_SETTINGS.daily, ...(saved.daily || {}) } };
   } catch {
     return DEFAULT_AD_SETTINGS;
   }
@@ -90,7 +92,7 @@ export async function pickAd(placement: Exclude<Placement, 'any'>, section: Sect
     .eq('status', 'approved')
     .lte('start_date', d)
     .gte('end_date', d)
-    .in('placement', [placement, 'any'])
+    .in('placement', placement === 'header' ? ['header'] : [placement, 'any']) // the banner needs a banner-shaped image
     .in('section', [section, 'ALL'])
     .limit(50);
   const list = (data || []).filter((c: any) => c.headline && /^https?:\/\//.test(c.target_url));

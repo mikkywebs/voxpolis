@@ -541,7 +541,7 @@ function Editor({
             <div className={x.placement === 'rail' ? 'w-[300px] max-w-full' : 'w-full'}>
               <NativeAdCard
                 ad={{ id: 'preview', advertiser: x.advertiser_name || 'Advertiser', headline: x.headline, text: x.body_text, cta: x.cta_label || 'Learn more', url: x.target_url || '#', image: x.image_url || null, political: x.is_political ? x.political_sponsor || x.advertiser_name : null }}
-                look={x.placement === 'rail' ? 'rail' : x.placement === 'story_inline' || x.placement === 'story_end' ? 'inline' : 'card'}
+                look={x.placement === 'rail' ? 'rail' : x.placement === 'header' ? 'banner' : x.placement === 'story_inline' || x.placement === 'story_end' ? 'inline' : 'card'}
                 preview
               />
               <p className="text-[11px] text-gray-500 mt-1">As it looks in: {placementName(x.placement)}</p>
