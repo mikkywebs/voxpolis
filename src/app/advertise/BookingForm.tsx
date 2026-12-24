@@ -152,11 +152,11 @@ export default function BookingForm({ settings }: { settings: AdSettings }) {
       <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 space-y-4">
         <h3 className="font-black text-lg">Your ad (you can send or change this later)</h3>
         <div>
-          <label className={label} htmlFor="headline">Headline · {f.headline.length}/90</label>
+          <label className={label} htmlFor="headline">Headline (image description; shown only if there is no image) · {f.headline.length}/90</label>
           <input id="headline" maxLength={90} className={input} placeholder="Open a savings account in 5 minutes" value={f.headline} onChange={(e) => set({ headline: e.target.value })} />
         </div>
         <div>
-          <label className={label} htmlFor="body_text">Short text · {f.body_text.length}/160</label>
+          <label className={label} htmlFor="body_text">Short text (shown only if there is no image) · {f.body_text.length}/160</label>
           <input id="body_text" maxLength={160} className={input} placeholder="One sentence about your offer." value={f.body_text} onChange={(e) => set({ body_text: e.target.value })} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

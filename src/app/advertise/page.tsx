@@ -115,8 +115,9 @@ export default async function AdvertisePage() {
             ))}
           </div>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            Each ad shows your image, a headline of up to 90 characters, a short line of text and a button to your website. Ads are labelled
-            &quot;Sponsored&quot;. Most of our readers use phones, so spaces that appear on phones reach the most people.
+            Each ad is your image, linking to your website, with a small &quot;Sponsored&quot; tag. Put your message, logo and call to action on the
+            image itself. Without an image we show your headline, a short line of text and a button instead. Most of our readers use phones, so
+            spaces that appear on phones reach the most people.
           </p>
         </section>
 

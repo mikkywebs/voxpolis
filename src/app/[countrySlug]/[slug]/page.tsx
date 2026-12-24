@@ -7,10 +7,11 @@ import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
 import AdSpace, { HeaderAd } from '@/components/ads/AdSpace';
 import ElectionsWidget from '@/components/elections/ElectionsWidget';
+import MostRead from '@/components/article/MostRead';
 import StoryBody, { readAlsoCount } from '@/components/article/StoryBody';
 import Footer from '@/components/layout/Footer';
 import { getCountryByCode, getCountrySlug } from '@/config/countries';
-import { getArticleBySlug, getArticleByPreviousSlug, getRelated } from '@/lib/articles';
+import { getArticleBySlug, getArticleByPreviousSlug, getMostRead, getRelated } from '@/lib/articles';
 import { articlePath } from '@/lib/paths';
 import { get301Redirect } from '@/lib/pipeline/redirects';
 import { ArticleData } from '@/lib/news';
@@ -116,7 +117,7 @@ export default async function ArticlePage({ params }: Props) {
   const countryPath = `/${getCountrySlug(country)}`;
   // The most related stories go inline as "Read also" (1 to 3, by story length); the next two go in "Read next" at the end.
   const raCount = readAlsoCount(a);
-  const relatedAll = await getRelated(a, raCount + 2);
+  const [relatedAll, mostRead] = await Promise.all([getRelated(a, raCount + 2), getMostRead(5, a.slug)]);
   const readAlso = relatedAll.slice(0, raCount).map((r) => ({ title: r.title, href: articlePath(r) }));
   const related = relatedAll.slice(raCount, raCount + 2);
 
@@ -384,8 +385,9 @@ export default async function ArticlePage({ params }: Props) {
           </div>
         </main>
 
-        <aside className="hidden lg:block shrink-0 w-[300px] pt-8" aria-label="Sponsored">
-          <div className="sticky top-20">
+        <aside className="hidden lg:block shrink-0 w-[300px] pt-8" aria-label="Most read and sponsored">
+          <MostRead items={mostRead} />
+          <div className="sticky top-20 mt-6">
             <AdSpace placement="rail" section={a.country_code} adsense="sidebar" isAllowed={approved} />
           </div>
         </aside>
