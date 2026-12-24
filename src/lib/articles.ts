@@ -244,3 +244,25 @@ export async function getArticleByPreviousSlug(slug: string): Promise<ArticleDat
     return data && isPublished(data) ? rowToArticle(data) : null;
   }, null);
 }
+
+/** Most read stories (by views) published in the last 7 days; widens to 30 days when the week is quiet. */
+export async function getMostRead(limit = 5, excludeSlug?: string): Promise<{ slug: string; country_code: string; title: string; views_count: number }[]> {
+  return safe(async () => {
+    const pick = async (days: number) => {
+      const since = new Date(Date.now() - days * 86400_000).toISOString();
+      const { data, error } = await supabaseAdmin
+        .from('articles')
+        .select('slug,country_code,title,views_count,status,review_status')
+        .eq('review_status', 'approved')
+        .gte('created_at', since)
+        .gt('views_count', 0)
+        .order('views_count', { ascending: false })
+        .limit(limit + 6);
+      if (error) throw error;
+      return (data || []).filter((r: any) => isPublished(r) && r.slug !== excludeSlug).slice(0, limit);
+    };
+    let rows = await pick(7);
+    if (rows.length < 3) rows = await pick(30);
+    return rows.map((r: any) => ({ slug: r.slug, country_code: r.country_code, title: r.title, views_count: r.views_count || 0 }));
+  }, [] as { slug: string; country_code: string; title: string; views_count: number }[]);
+}

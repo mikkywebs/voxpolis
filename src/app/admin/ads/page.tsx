@@ -438,11 +438,11 @@ function Editor({
             </div>
           </div>
           <div>
-            <label className={label}>Headline · {x.headline.length}/90</label>
+            <label className={label}>Headline (image description; shown only if there is no image) · {x.headline.length}/90</label>
             <input maxLength={90} className={input} value={x.headline} onChange={(e) => set({ headline: e.target.value })} />
           </div>
           <div>
-            <label className={label}>Short text · {x.body_text.length}/160</label>
+            <label className={label}>Short text (shown only if there is no image) · {x.body_text.length}/160</label>
             <input maxLength={160} className={input} value={x.body_text} onChange={(e) => set({ body_text: e.target.value })} />
           </div>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AdSlot, { adProviderReady } from '@/components/article/AdSlot';
 import { adsAllowedHere } from '@/components/ads/AdScripts';
@@ -34,6 +35,57 @@ function send(id: string, kind: 'view' | 'click') {
   } catch {}
 }
 
+
+/** Small "Sponsored ⓘ" tag on an image ad. The ⓘ opens a panel: who runs the ad, advertise with us, contact. */
+function AdInfoTag({ ad }: { ad: PublicAd }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="absolute top-1.5 right-1.5 z-10 font-sans">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label="About this ad"
+        className="flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full bg-white/90 dark:bg-neutral-900/90 text-[10px] font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 shadow-sm hover:bg-white"
+      >
+        Sponsored
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="currentColor">
+          <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 3.2a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8ZM9.2 11.8H6.8v-1h.7V8.2h-.7v-1h1.7v3.6h.7v1Z" />
+        </svg>
+      </button>
+      {open && (
+        <div role="dialog" aria-label="About this ad" className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-700 shadow-xl p-3 text-left text-[13px] leading-snug text-gray-700 dark:text-gray-200">
+          <p className="font-extrabold text-gray-900 dark:text-white">Ad on Voxpolis</p>
+          <p className="mt-1">
+            From <strong>{ad.advertiser}</strong>. Shown by Voxpolis; it is not based on your personal data.
+          </p>
+          <div className="mt-2.5 flex flex-col gap-1.5">
+            <Link href="/advertise" className="font-bold text-blue-700 dark:text-blue-400 hover:underline">
+              Advertise with us →
+            </Link>
+            <Link href="/contact" className="font-bold text-blue-700 dark:text-blue-400 hover:underline">
+              Contact us →
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look: 'card' | 'inline' | 'rail' | 'banner'; preview?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   // Count a view once at least half of the ad has been on screen for a second.
@@ -57,7 +109,34 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
   const label = ad.political ? `Paid political advertisement · ${ad.political}` : `Sponsored · ${ad.advertiser}`;
   const link = { href: ad.url, target: '_blank', rel: 'sponsored noopener', onClick: () => !preview && send(ad.id, 'click') };
 
-  // Header banner: 728 × 90 image (designed at 1456 × 180); a text strip if there is no image.
+  // Image ads: only the picture, with a "Sponsored ⓘ" tag. Text is shown only when there is no image.
+  if (ad.image) {
+    const shape =
+      look === 'banner'
+        ? 'w-full max-w-[728px] mx-auto aspect-[728/90]'
+        : look === 'card'
+          ? 'w-full h-full min-h-[180px]'
+          : look === 'inline'
+            ? 'not-prose w-full max-w-[300px] mx-auto my-2 aspect-[6/5]' // inside and at the end of stories: 300 × 250
+            : 'w-full aspect-[6/5]'; // side column: 300 × 250
+    return (
+      <aside ref={ref} aria-label="Advertisement" className={`relative font-sans rounded-xl overflow-hidden bg-gray-100 dark:bg-neutral-800 ${shape}`}>
+        <a {...link} className="block w-full h-full" title={ad.headline}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={ad.image} alt={ad.headline} className="block w-full h-full object-cover" loading={look === 'banner' ? 'eager' : 'lazy'} />
+        </a>
+        <AdInfoTag ad={ad} />
+        {ad.political && (
+          // The law and our rules: a political ad always shows who paid for it.
+          <p className="absolute left-0 right-0 bottom-0 px-2 py-1 bg-black/70 text-white text-[10px] font-bold leading-tight truncate">
+            Paid political advertisement · {ad.political}
+          </p>
+        )}
+      </aside>
+    );
+  }
+
+  // Header banner without an image: a text strip.
   if (look === 'banner') {
     return (
       <aside ref={ref} aria-label="Advertisement" className="font-sans w-full max-w-[728px] mx-auto">

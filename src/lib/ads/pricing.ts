@@ -51,7 +51,7 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
     name: 'Inside stories',
     where: 'Inside the story text, after the opening paragraphs',
     devices: 'Phones and computers',
-    image: { design: '480 × 360 px', ratio: '4:3', shows: '160 × 120 on computers, 112 × 84 on phones' },
+    image: { design: '600 × 500 px', ratio: '6:5', shows: '300 × 250, centred in the story, on phones and computers' },
   },
   {
     key: 'grid_card',
@@ -65,7 +65,7 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
     name: 'End of story',
     where: 'After each story, before "Read next"',
     devices: 'Phones and computers',
-    image: { design: '480 × 360 px', ratio: '4:3', shows: '160 × 120 on computers, 112 × 84 on phones' },
+    image: { design: '600 × 500 px', ratio: '6:5', shows: '300 × 250, centred in the story, on phones and computers' },
   },
   {
     key: 'rail',
@@ -86,7 +86,7 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
 /** Plain-words image advice for a space. */
 export function imageAdvice(p: string) {
   const x = PLACEMENTS.find((y) => y.key === p)?.image;
-  return x ? `Image: ${x.design} (${x.ratio}), JPG or PNG under 300 KB, little or no text on it. Shows at ${x.shows}.` : '';
+  return x ? `Image: ${x.design} (${x.ratio}), JPG or PNG under 300 KB. Only the image is shown, so put your message, logo and call to action on it. Shows at ${x.shows}.` : '';
 }
 
 export const SECTIONS: { key: Section; name: string }[] = [
