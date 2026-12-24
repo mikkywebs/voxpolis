@@ -253,6 +253,8 @@ export async function POST(req: NextRequest) {
   }
 
   const update: Record<string, any> = { updated_at: new Date().toISOString() };
+  // A change to a story that is already live: readers see "Updated <date>" (first publishing does not count).
+  if ((action === 'save' || action === 'approve') && current.review_status === 'approved') update.edited_at = update.updated_at;
   const f = body?.fields || {};
   let pushedTo: number | null = null;
 

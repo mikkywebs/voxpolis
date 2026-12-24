@@ -46,6 +46,7 @@ export interface ArticleData {
   meta_description?: string;
   importance?: number;
   updated_at?: string;
+  edited_at?: string; // last editor change after publishing (shown as "Updated")
   source_published_at?: string;
   image_credit?: string;
   image_license?: string;

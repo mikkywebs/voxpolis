@@ -103,7 +103,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: absoluteUrl(articlePath(a)),
       siteName: SITE_NAME,
       publishedTime: a.created_at,
-      modifiedTime: a.updated_at || a.created_at,
+      modifiedTime: a.edited_at || a.created_at,
       section: `${country.name} politics`,
       tags: a.tags,
       images: [{ url: absoluteUrl(image), alt: a.title, width: 1200, height: 630 }],
@@ -149,7 +149,7 @@ export default async function ArticlePage({ params }: Props) {
         description: description(a),
         image: [image],
         datePublished: a.created_at,
-        dateModified: a.updated_at || a.created_at,
+        dateModified: a.edited_at || a.created_at,
         articleSection: `${country.name} politics`,
         keywords: keywordList(a).join(', ') || undefined,
         wordCount: words,
@@ -211,8 +211,8 @@ export default async function ArticlePage({ params }: Props) {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 border-y border-gray-200 dark:border-gray-800 py-2.5">
                 <span className="font-semibold text-gray-700 dark:text-gray-300">Voxpolis Politics Desk</span>
                 <time dateTime={a.created_at}>{formatDate(a.created_at)}</time>
-                {a.updated_at && a.updated_at.slice(0, 10) !== a.created_at.slice(0, 10) && (
-                  <span>Updated <time dateTime={a.updated_at}>{formatDate(a.updated_at)}</time></span>
+                {a.edited_at && a.edited_at.slice(0, 10) !== a.created_at.slice(0, 10) && (
+                  <span>Updated <time dateTime={a.edited_at}>{formatDate(a.edited_at)}</time></span>
                 )}
                 <span>{minutes} min read</span>
                 {viewsLabel(a.views_count) && <span>{viewsLabel(a.views_count)}</span>}
