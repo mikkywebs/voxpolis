@@ -61,6 +61,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" />
+        {/* Lets Google confirm the site belongs to your AdSense account (in the page itself, so the site check can find it). */}
+        {adsense && <meta name="google-adsense-account" content={adsense} />}
       </head>
       <body className="min-h-screen antialiased flex flex-col justify-between">
         {children}

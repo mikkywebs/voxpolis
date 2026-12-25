@@ -76,10 +76,10 @@ export default function LiveFeed({ mode, initialCountryCode, initialArticles, wo
     router.push(`/${getCountrySlug(c)}`);
   };
 
-  // "More political news": full rows only. 6 stories when there are enough (fills 2 or 3 columns exactly), otherwise 3.
+  // "More political news": one full row per section (3 stories; the 3rd is hidden on 2-column screens), to keep the page short.
   const secondary = groupByCountry(worldArticles.filter((a) => a.country_code !== country.code))
     .filter((f) => f.articles.length >= 3)
-    .map((f) => ({ ...f, articles: f.articles.slice(0, f.articles.length >= 6 ? 6 : 3) }));
+    .map((f) => ({ ...f, articles: f.articles.slice(0, 3) }));
 
   return (
     <BentoFeedLayout

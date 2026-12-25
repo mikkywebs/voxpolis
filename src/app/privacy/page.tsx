@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-const UPDATED = '25 November 2026';
+const UPDATED = '25 December 2026';
 const EMAIL = 'contact@voxpolis.app';
 
 export default function PrivacyPage() {
@@ -53,7 +53,16 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-black">Cookies and similar storage</h2>
           <p>
             We use cookies and your browser&apos;s local storage to keep you signed in and remember settings such as dark mode.
-            These are needed for the site to work.
+            These are needed for the site to work. Local storage also remembers which stories you have opened recently, so a
+            reload is not counted as a new view, and whether we have already shown you a thank-you message.
+          </p>
+          <p>
+            <strong>Sponsored ads booked with Voxpolis</strong> are chosen by the section of the site you are reading, not by
+            your personal data. We count how many times each one is seen and clicked, without recording who you are.
+          </p>
+          <p>
+            <strong>YouTube videos</strong> in our stories use YouTube&apos;s privacy-enhanced mode: YouTube loads only when you
+            press play, and from then on YouTube&apos;s own privacy policy applies.
           </p>
         </section>
 
