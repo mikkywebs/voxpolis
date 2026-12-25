@@ -5,6 +5,8 @@ import Footer from '@/components/layout/Footer';
 import { articlePath } from '@/lib/paths';
 import { DATE_STATUS, daysUntil, Election, ElectionStory, formatElectionDate, getElections, getPublicCountries, storiesFor } from '@/lib/elections';
 import TrackerFilter from '@/components/elections/TrackerFilter';
+import ElectionPageFrame, { EndAd, InContentAd } from '@/components/elections/ElectionPageFrame';
+import { Fragment } from 'react';
 import { publishedRaceSummaries, RaceSummary } from '@/lib/election-results';
 
 export const revalidate = 300;
@@ -173,7 +175,8 @@ export default async function ElectionsPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 flex flex-col">
       <ArticleChrome countryCode="NG" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-10 space-y-8">
+      <ElectionPageFrame section="ALL">
+        <div className="space-y-8">
         <header className="space-y-3">
           <p className="text-xs font-black uppercase tracking-[0.2em] text-blue-700 dark:text-blue-400">Voxpolis project</p>
           <h1 className="text-3xl sm:text-4xl font-black">2027 Global Elections Tracker</h1>
@@ -198,8 +201,10 @@ export default async function ElectionsPage() {
         {upcoming.length === 0 ? (
           <p className="text-gray-500">No upcoming elections listed yet.</p>
         ) : (
-          Array.from(groups.entries()).map(([month, list]) => (
-            <section key={month} data-group className="space-y-3">
+          Array.from(groups.entries()).map(([month, list], gi) => (
+            <Fragment key={month}>
+            {gi === 2 && <InContentAd />}
+            <section data-group className="space-y-3">
               <h2 className="text-sm font-black uppercase tracking-[0.15em] text-gray-500">{month}</h2>
               <ul className="space-y-4">
                 {list.map((e) => (
@@ -207,6 +212,7 @@ export default async function ElectionsPage() {
                 ))}
               </ul>
             </section>
+            </Fragment>
           ))
         )}
 
@@ -244,7 +250,9 @@ export default async function ElectionsPage() {
           </Link>
           .
         </p>
-      </main>
+          <EndAd />
+        </div>
+      </ElectionPageFrame>
       <Footer />
     </div>
   );

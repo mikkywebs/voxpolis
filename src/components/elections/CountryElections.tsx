@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { articlePath } from '@/lib/paths';
 import { DATE_STATUS, daysUntil, Election, ElectionCountry, ElectionPoll, ElectionStory, formatElectionDate, REGIONS } from '@/lib/elections';
@@ -15,12 +16,14 @@ export default function CountryElections({
   polls,
   races,
   stories,
+  midAd,
 }: {
   country: ElectionCountry;
   elections: Election[];
   polls: ElectionPoll[];
   races: RaceSummary[];
   stories: ElectionStory[];
+  midAd?: ReactNode; // ad placed after the election dates
 }) {
   const upcoming = elections.filter((e) => e.status !== 'held' && (daysUntil(e.election_date) ?? 1) >= 0);
   const next = upcoming[0];
@@ -122,6 +125,8 @@ export default function CountryElections({
           ))}
         </ul>
       </section>
+
+      {midAd}
 
       {ballot.map((r) => (
         <section key={r.slug} className="space-y-3">
