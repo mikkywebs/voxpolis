@@ -32,7 +32,7 @@ function mix(pools: Record<string, ArticleData[]>, total: number): ArticleData[]
 }
 
 export default async function HomePage() {
-  const [ng, africa, world, featured] = await Promise.all([getLatestForCountry('NG', 28), getLatestForCountry('AFRICA', 10), getLatestForCountry('WORLD', 6), getFeatured(5)]);
+  const [ng, africa, world, featured] = await Promise.all([getLatestForCountry('NG', 28), getLatestForCountry('AFRICA', 24), getLatestForCountry('WORLD', 18), getFeatured(5)]);
   // Front page = fresh news only (last 7 days). Older stories stay on the section pages and in Google.
   // If a section has nothing fresh, Nigeria fills its slots; if fewer than 12 fresh stories exist, the newest older ones fill in.
   const cutoff = Date.now() - FRESH_DAYS * 24 * 3600_000;
@@ -46,7 +46,8 @@ export default async function HomePage() {
     articles = [...articles, ...older.slice(0, MIN_STORIES - articles.length)];
   }
   const shown = new Set(articles.map((a) => a.id));
-  const more = fresh([...africa, ...world]).filter((a) => !shown.has(a.id));
+  // "More political news" rows: stories not already shown above, newest first (older ones fill a row when the week is quiet).
+  const more = [...africa, ...world].filter((a) => !shown.has(a.id));
 
   const orgLd = {
     '@context': 'https://schema.org',
