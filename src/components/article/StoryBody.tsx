@@ -4,6 +4,7 @@ import AdSpace from '@/components/ads/AdSpace';
 import { ArticleData } from '@/lib/news';
 import { splitYouTube } from '@/lib/youtube';
 import YouTubeEmbed from '@/components/article/YouTubeEmbed';
+import LinkedText from '@/components/article/LinkedText';
 
 /**
  * Flexible story body (editorial v3): the shape follows the news.
@@ -15,10 +16,19 @@ const P = 'text-[19px] sm:text-[21px] leading-[1.75] text-gray-900 dark:text-gra
 /** A paragraph; a YouTube link in it becomes a player under the text (the bare link is not shown). */
 export function Para({ text, className, title }: { text: string; className: string; title: string }) {
   const { text: rest, videos } = splitYouTube(text);
-  if (!videos.length) return <p className={className}>{text}</p>;
+  if (!videos.length)
+    return (
+      <p className={className}>
+        <LinkedText text={text} />
+      </p>
+    );
   return (
     <>
-      {rest && <p className={className}>{rest}</p>}
+      {rest && (
+        <p className={className}>
+          <LinkedText text={rest} />
+        </p>
+      )}
       {videos.map((v) => (
         <YouTubeEmbed key={v.id} video={v} title={rest || title} />
       ))}
@@ -201,7 +211,7 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
       {a.what_to_watch && (
         <p id="what-to-watch" className={`${P} scroll-mt-24`}>
           <strong className="font-sans text-[17px] sm:text-[18px] text-gray-900 dark:text-white">What to watch: </strong>
-          {a.what_to_watch}
+          <LinkedText text={a.what_to_watch} />
         </p>
       )}
     </div>
