@@ -18,6 +18,112 @@ export interface Election {
   source_url: string | null;
   updated_at: string;
   published?: boolean;
+  date_status?: DateStatus;
+  region?: Region | null;
+  priority?: number;
+  country_slug?: string | null;
+}
+
+export type DateStatus = 'confirmed' | 'provisional' | 'awaiting';
+export type Region = 'africa' | 'europe' | 'asia' | 'americas' | 'oceania';
+
+export const REGIONS: { key: Region; name: string }[] = [
+  { key: 'africa', name: 'Africa' },
+  { key: 'europe', name: 'Europe' },
+  { key: 'asia', name: 'Asia & Middle East' },
+  { key: 'americas', name: 'Americas' },
+  { key: 'oceania', name: 'Oceania' },
+];
+
+export const DATE_STATUS: Record<DateStatus, { name: string; hint: string; cls: string }> = {
+  confirmed: {
+    name: 'Confirmed',
+    hint: 'Date set by the electoral commission or by law',
+    cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+  },
+  provisional: {
+    name: 'Provisional',
+    hint: 'Expected date or month; not yet formally fixed',
+    cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+  },
+  awaiting: {
+    name: 'Awaiting date',
+    hint: 'Due, but no date has been announced',
+    cls: 'bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+  },
+};
+
+export interface ElectionCountry {
+  slug: string;
+  name: string;
+  region: Region;
+  section: ElectionSection;
+  full_page: boolean;
+  intro: string | null;
+  commission_name: string | null;
+  commission_url: string | null;
+  documents: { label: string; url: string }[];
+  keywords: string[];
+  updated_at: string;
+}
+
+export interface ElectionPoll {
+  id: string;
+  country_slug: string;
+  election_id: string | null;
+  pollster: string;
+  fieldwork_end: string;
+  sample: number | null;
+  method: string | null;
+  results: { name: string; pct: number }[];
+  source_url: string | null;
+}
+
+/** Country pages that readers can open: switched on, and with at least one published election. */
+export async function getPublicCountries(): Promise<ElectionCountry[]> {
+  try {
+    const [{ data: cs }, { data: es }] = await Promise.all([
+      supabaseAdmin.from('election_countries').select('*').eq('full_page', true),
+      supabaseAdmin.from('elections').select('country_slug').eq('published', true),
+    ]);
+    const live = new Set((es || []).map((e: any) => e.country_slug).filter(Boolean));
+    return ((cs || []) as ElectionCountry[]).filter((c) => live.has(c.slug)).sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return [];
+  }
+}
+
+export async function getCountryPage(slug: string): Promise<{ country: ElectionCountry; elections: Election[]; polls: ElectionPoll[] } | null> {
+  try {
+    const { data: country } = await supabaseAdmin.from('election_countries').select('*').eq('slug', slug).eq('full_page', true).maybeSingle();
+    if (!country) return null;
+    const [{ data: elections }, { data: polls }] = await Promise.all([
+      supabaseAdmin.from('elections').select('*').eq('country_slug', slug).eq('published', true).order('election_date', { ascending: true, nullsFirst: false }),
+      supabaseAdmin.from('election_polls').select('*').eq('country_slug', slug).eq('published', true).order('fieldwork_end', { ascending: false }).limit(12),
+    ]);
+    if (!elections?.length) return null;
+    return { country: country as ElectionCountry, elections: elections as Election[], polls: (polls || []) as ElectionPoll[] };
+  } catch {
+    return null;
+  }
+}
+
+/** Latest published stories whose headline mentions any of the words. */
+export async function storiesForWords(words: string[], limit = 6): Promise<ElectionStory[]> {
+  const w = words.map((k) => k.trim()).filter((k) => k.length > 2).slice(0, 8);
+  if (!w.length) return [];
+  try {
+    const { data } = await supabaseAdmin
+      .from('articles')
+      .select('slug, title, country_code, created_at')
+      .eq('review_status', 'approved')
+      .or(w.map((x) => `title.ilike.%${x.replace(/[%,()]/g, ' ')}%`).join(','))
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    return (data || []) as ElectionStory[];
+  } catch {
+    return [];
+  }
 }
 
 export interface ElectionStory {

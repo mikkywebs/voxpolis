@@ -3,11 +3,18 @@ import { getCountryByCode, getCountrySlug } from '@/config/countries';
 import { getCountriesWithArticles, getSitemapEntries } from '@/lib/articles';
 import { SITE_URL } from '@/lib/site';
 import { articlePath } from '@/lib/paths';
+import { getPublicCountries } from '@/lib/elections';
+import { publishedRaceSummaries } from '@/lib/election-results';
 
 export const revalidate = 900;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [articles, countries] = await Promise.all([getSitemapEntries(), getCountriesWithArticles()]);
+  const [articles, countries, electionCountries, races] = await Promise.all([
+    getSitemapEntries(),
+    getCountriesWithArticles(),
+    getPublicCountries(),
+    publishedRaceSummaries(300).catch(() => []),
+  ]);
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: 'hourly', priority: 1 },
@@ -33,5 +40,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...countryPages, ...articlePages];
+  // 2027 Global Elections Tracker: country pages and results pages
+  const electionPages: MetadataRoute.Sitemap = [
+    ...electionCountries.map((c) => ({ url: `${SITE_URL}/elections/${c.slug}`, lastModified: new Date(c.updated_at), changeFrequency: 'daily' as const, priority: 0.7 })),
+    ...races.map((r) => ({ url: `${SITE_URL}/elections/${r.slug}`, lastModified: new Date(r.updatedAt), changeFrequency: (r.status === 'counting' ? 'always' : 'daily') as 'always' | 'daily', priority: 0.8 })),
+  ];
+
+  return [...staticPages, ...electionPages, ...countryPages, ...articlePages];
 }

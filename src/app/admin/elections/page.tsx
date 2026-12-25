@@ -20,6 +20,10 @@ const EMPTY = {
   keywords: '',
   source_name: '',
   source_url: '',
+  date_status: 'confirmed',
+  region: 'africa',
+  priority: '2',
+  country_slug: '',
 };
 type Form = typeof EMPTY;
 
@@ -35,6 +39,7 @@ export default function AdminElectionsPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [show, setShow] = useState('');
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
 
   useEffect(() => {
@@ -100,6 +105,10 @@ export default function AdminElectionsPage() {
       keywords: (e.keywords || []).join(', '),
       source_name: e.source_name || '',
       source_url: e.source_url || '',
+      date_status: e.date_status || 'confirmed',
+      region: e.region || 'africa',
+      priority: String(e.priority || 2),
+      country_slug: e.country_slug || '',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -145,6 +154,7 @@ export default function AdminElectionsPage() {
           <div className="flex gap-3 text-sm">
             <Link href="/admin" className="text-blue-600 hover:underline">Admin home</Link>
             <Link href="/admin/results" className="text-blue-600 hover:underline font-bold">Live results →</Link>
+            <Link href="/admin/countries" className="text-blue-600 hover:underline font-bold">Country pages →</Link>
             <Link href="/elections" target="_blank" className="text-blue-600 hover:underline">View page ↗</Link>
           </div>
         </header>
@@ -187,6 +197,38 @@ export default function AdminElectionsPage() {
             <input id="date" type="date" className={input} value={f.election_date} onChange={(e) => set({ election_date: e.target.value })} />
           </div>
           <div>
+            <label className={label} htmlFor="dstatus">Date status</label>
+            <select id="dstatus" className={input} value={f.date_status} onChange={(e) => set({ date_status: e.target.value })}>
+              <option value="confirmed">Confirmed: set by the commission or by law</option>
+              <option value="provisional">Provisional: expected date or month</option>
+              <option value="awaiting">Awaiting date: due, no date announced</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="col-span-2">
+              <label className={label} htmlFor="region">Region</label>
+              <select id="region" className={input} value={f.region} onChange={(e) => set({ region: e.target.value })}>
+                <option value="africa">Africa</option>
+                <option value="europe">Europe</option>
+                <option value="asia">Asia & Middle East</option>
+                <option value="americas">Americas</option>
+                <option value="oceania">Oceania</option>
+              </select>
+            </div>
+            <div>
+              <label className={label} htmlFor="prio">Priority</label>
+              <select id="prio" className={input} value={f.priority} onChange={(e) => set({ priority: e.target.value })} title="For your planning only; readers never see it">
+                <option value="1">1 · Major</option>
+                <option value="2">2 · Regular</option>
+                <option value="3">3 · Watch</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className={label} htmlFor="cslug">Country page address (optional)</label>
+            <input id="cslug" className={input} placeholder="kenya → voxpolis.app/elections/kenya" value={f.country_slug} onChange={(e) => set({ country_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })} />
+          </div>
+          <div>
             <label className={label} htmlFor="note">Date note (optional)</label>
             <input id="note" className={input} placeholder="Expected / To be confirmed / Run-off if needed" value={f.date_note} onChange={(e) => set({ date_note: e.target.value })} />
           </div>
@@ -227,7 +269,18 @@ export default function AdminElectionsPage() {
 
         <ul className="divide-y divide-gray-200 dark:divide-gray-800 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden">
           {list.length === 0 && <li className="p-4 text-sm text-gray-500">No elections yet.</li>}
-          {list.map((e) => (
+          <li className="flex flex-wrap items-center gap-2 p-3 bg-gray-50 dark:bg-gray-950 text-xs">
+            <span className="font-bold text-gray-500 mr-1">Show:</span>
+            {[['', 'All'], ['1', 'Priority 1'], ['2', 'Priority 2'], ['3', 'Priority 3'], ['draft', 'Drafts']].map(([v, l]) => (
+              <button key={l} type="button" onClick={() => setShow(v)} className={`px-2.5 py-1 rounded-lg font-bold ${show === v ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800'}`}>
+                {l}
+              </button>
+            ))}
+            <span className="ml-auto text-gray-500">
+              {list.length} in total · {list.filter((e) => (e as any).published === false).length} drafts
+            </span>
+          </li>
+          {list.filter((e) => !show || (show === 'draft' ? (e as any).published === false : String(e.priority || 2) === show)).map((e) => (
             <li key={e.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
               <span className="w-28 shrink-0 text-gray-500 tabular-nums">{e.election_date || 'TBA'}</span>
               <span className="flex-1 min-w-0 font-semibold">
@@ -235,6 +288,10 @@ export default function AdminElectionsPage() {
                 {e.status !== 'upcoming' && <span className="ml-2 text-xs text-gray-500">({e.status})</span>}
               </span>
               <span className="text-xs text-gray-500">{e.section === 'NG' ? 'Nigeria' : e.section === 'AFRICA' ? 'Africa' : 'World'}</span>
+              <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${e.date_status === 'awaiting' ? 'bg-gray-200 text-gray-700' : e.date_status === 'provisional' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                {e.date_status === 'awaiting' ? 'Awaiting' : e.date_status === 'provisional' ? 'Provisional' : 'Confirmed'}
+              </span>
+              <span className="text-[11px] font-black text-gray-500" title="Priority (only you see this)">P{e.priority || 2}</span>
               {(e as any).published === false ? (
                 <button
                   type="button"

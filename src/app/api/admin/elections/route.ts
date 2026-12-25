@@ -59,13 +59,29 @@ export async function POST(req: NextRequest) {
       .slice(0, 8),
     source_name: clean(b.source_name, 80) || null,
     source_url: url || null,
+    date_status: ['confirmed', 'provisional', 'awaiting'].includes(b.date_status) ? b.date_status : 'confirmed',
+    region: ['africa', 'europe', 'asia', 'americas', 'oceania'].includes(b.region) ? b.region : null,
+    priority: [1, 2, 3].includes(Number(b.priority)) ? Number(b.priority) : 2,
+    country_slug: clean(b.country_slug, 60).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '') || null,
     updated_at: new Date().toISOString(),
   };
+  if (row.date_status === 'confirmed' && !row.election_date)
+    return NextResponse.json({ error: 'A confirmed election needs its date. Without a date, choose Provisional or Awaiting date.' }, { status: 400 });
 
   const id = clean(b.id, 60);
   const q = id ? supabaseAdmin.from('elections').update(row).eq('id', id).select().single() : supabaseAdmin.from('elections').insert(row).select().single();
   const { data, error } = await q;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // A new country gets a country-page record (switched off until the editor turns it on)
+  if (row.country_slug) {
+    await supabaseAdmin
+      .from('election_countries')
+      .upsert(
+        { slug: row.country_slug, name: country, region: row.region || 'africa', section: row.section, keywords: row.keywords },
+        { onConflict: 'slug', ignoreDuplicates: true }
+      );
+  }
   revalidatePath('/elections');
+  if (row.country_slug) revalidatePath(`/elections/${row.country_slug}`);
   return NextResponse.json({ election: data });
 }

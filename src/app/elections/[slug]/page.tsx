@@ -5,6 +5,8 @@ import ArticleChrome from '@/components/article/ArticleChrome';
 import Footer from '@/components/layout/Footer';
 import Scoreboard from '@/components/elections/Scoreboard';
 import { getRaceSummary, publishedRaceSummaries } from '@/lib/election-results';
+import { getCountryPage, storiesForWords } from '@/lib/elections';
+import CountryElections from '@/components/elections/CountryElections';
 
 // Rebuilt at most every 30 seconds; saving a result in the admin refreshes it at once.
 export const revalidate = 30;
@@ -15,7 +17,15 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const s = await getRaceSummary(params.slug, 30);
-  if (!s) return { title: 'Election results' };
+  if (!s) {
+    // Not a results page: maybe a country page (/elections/kenya)
+    const c = await getCountryPage(params.slug);
+    if (!c) return { title: 'Elections' };
+    const next = c.elections.find((e) => e.status === 'upcoming');
+    const title = `${c.country.name} elections 2027: dates, candidates and results`;
+    const desc = `${c.country.name} elections in 2027${next ? `: ${next.election_type}, ${next.election_date || next.date_note || 'date to be confirmed'}` : ''}. Dates, candidates, polls, official sources and Voxpolis coverage.`;
+    return { title, description: desc.slice(0, 158), alternates: { canonical: `/elections/${c.country.slug}` }, openGraph: { title, description: desc.slice(0, 158), url: `/elections/${c.country.slug}` } };
+  }
   const what = s.status === 'final' ? 'Final results' : s.status === 'counting' ? 'Live results' : 'Results';
   const desc =
     s.mode === 'votes'
@@ -31,7 +41,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 export default async function RaceResultsPage({ params }: { params: { slug: string } }) {
   const found = await getRaceSummary(params.slug, 30);
-  if (!found) notFound();
+  if (!found) return CountryPage({ slug: params.slug });
   const s = found!;
   const siblings = (await publishedRaceSummaries(30)).filter((r) => r.electionId === s.electionId && r.slug !== s.slug);
 
@@ -57,6 +67,33 @@ export default async function RaceResultsPage({ params }: { params: { slug: stri
           </nav>
         )}
         <Scoreboard initial={s} />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+async function CountryPage({ slug }: { slug: string }) {
+  const c = await getCountryPage(slug);
+  if (!c) notFound();
+  const { country, elections, polls } = c!;
+  const ids = new Set(elections.map((e) => e.id));
+  const [races, stories] = await Promise.all([publishedRaceSummaries(30), storiesForWords(country.keywords?.length ? country.keywords : [country.name], 8)]);
+  const mine = races.filter((r) => ids.has(r.electionId));
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '2027 Global Elections Tracker', item: 'https://www.voxpolis.app/elections' },
+      { '@type': 'ListItem', position: 2, name: `${country.name} elections 2027`, item: `https://www.voxpolis.app/elections/${country.slug}` },
+    ],
+  };
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 flex flex-col">
+      <ArticleChrome countryCode="NG" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-8">
+        <CountryElections country={country} elections={elections} polls={polls} races={mine} stories={stories} />
       </main>
       <Footer />
     </div>

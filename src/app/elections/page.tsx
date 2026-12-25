@@ -3,14 +3,15 @@ import Link from 'next/link';
 import ArticleChrome from '@/components/article/ArticleChrome';
 import Footer from '@/components/layout/Footer';
 import { articlePath } from '@/lib/paths';
-import { daysUntil, Election, ElectionStory, formatElectionDate, getElections, storiesFor } from '@/lib/elections';
+import { DATE_STATUS, daysUntil, Election, ElectionStory, formatElectionDate, getElections, getPublicCountries, storiesFor } from '@/lib/elections';
+import TrackerFilter from '@/components/elections/TrackerFilter';
 import { publishedRaceSummaries, RaceSummary } from '@/lib/election-results';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'Elections Calendar: Nigeria, Africa and the World',
-  description: 'Upcoming elections in Nigeria, across Africa and around the world: dates, what is at stake, and Voxpolis coverage. Updated by our editor.',
+  title: '2027 Global Elections Tracker: Nigeria, Africa and the World',
+  description: 'Every major 2027 election in Nigeria, Africa, Europe, Asia, the Americas and Oceania: confirmed and provisional dates, what is at stake, results and Voxpolis coverage.',
   alternates: { canonical: '/elections' },
 };
 
@@ -65,13 +66,23 @@ function RaceLinks({ races }: { races: RaceSummary[] }) {
   );
 }
 
-function Card({ e, stories, races = [] }: { e: Election; stories: ElectionStory[]; races?: RaceSummary[] }) {
+function Card({ e, stories, races = [], countryPage }: { e: Election; stories: ElectionStory[]; races?: RaceSummary[]; countryPage?: string | null }) {
   const days = daysUntil(e.election_date);
   const s = SECTION[e.section] || SECTION.WORLD;
   return (
-    <li id={e.id} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 space-y-3 scroll-mt-24">
+    <li
+      id={e.id}
+      data-region={e.region || (e.section === 'WORLD' ? 'world' : 'africa')}
+      data-country={e.country_slug || ''}
+      className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 space-y-3 scroll-mt-24"
+    >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={`px-2 py-0.5 rounded-full font-bold ${s.cls}`}>{s.name}</span>
+        {e.status === 'upcoming' && e.date_status && (
+          <span className={`px-2 py-0.5 rounded-full font-bold ${DATE_STATUS[e.date_status].cls}`} title={DATE_STATUS[e.date_status].hint}>
+            {DATE_STATUS[e.date_status].name}
+          </span>
+        )}
         {e.status === 'postponed' && <span className="px-2 py-0.5 rounded-full font-bold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">Postponed</span>}
         {e.status === 'held' && <span className="px-2 py-0.5 rounded-full font-bold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">Held</span>}
         <span className="ml-auto text-sm">
@@ -84,6 +95,11 @@ function Card({ e, stories, races = [] }: { e: Election; stories: ElectionStory[
         </h2>
         <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">{formatElectionDate(e)}</p>
       </div>
+      {countryPage && (
+        <Link href={countryPage} className="inline-block text-sm font-bold text-blue-700 dark:text-blue-400 hover:underline">
+          {e.country} elections page →
+        </Link>
+      )}
       {e.stakes && <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-200">{e.stakes}</p>}
       <RaceLinks races={races} />
       {e.result && (
@@ -118,10 +134,10 @@ function Card({ e, stories, races = [] }: { e: Election; stories: ElectionStory[
   );
 }
 
-export default async function ElectionsPage({ searchParams }: { searchParams?: { section?: string } }) {
-  const sp = searchParams || {};
-  const filter = ['NG', 'AFRICA', 'WORLD'].includes(sp.section || '') ? sp.section : '';
-  const all = (await getElections()).filter((e) => !filter || e.section === filter);
+export default async function ElectionsPage() {
+  const all = await getElections();
+  const pages = new Set((await getPublicCountries()).map((c) => c.slug));
+  const pageOf = (e: Election) => (e.country_slug && pages.has(e.country_slug) ? `/elections/${e.country_slug}` : null);
   const upcoming = all.filter((e) => e.status !== 'held' && (daysUntil(e.election_date) ?? 1) >= 0);
   const past = all
     .filter((e) => !upcoming.includes(e))
@@ -135,14 +151,16 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
   // Group upcoming by month
   const groups = new Map<string, Election[]>();
   upcoming.forEach((e) => {
-    const key = e.election_date ? new Date(`${e.election_date}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'Date to be announced';
+    const key = e.election_date ? new Date(`${e.election_date}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'Date not yet fixed';
     groups.set(key, [...(groups.get(key) || []), e]);
   });
+
+  const count = (k: string) => upcoming.filter((e) => (e.date_status || 'confirmed') === k).length;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Voxpolis elections calendar',
+    name: 'Voxpolis 2027 Global Elections Tracker',
     itemListElement: upcoming.slice(0, 30).map((e, i) => ({
       '@type': 'ListItem',
       position: i + 1,
@@ -157,21 +175,17 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-10 space-y-8">
         <header className="space-y-3">
-          <h1 className="text-3xl sm:text-4xl font-black">Elections calendar</h1>
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-blue-700 dark:text-blue-400">Voxpolis project</p>
+          <h1 className="text-3xl sm:text-4xl font-black">2027 Global Elections Tracker</h1>
           <p className="text-lg text-gray-600 dark:text-gray-300">
-            Upcoming elections in Nigeria, across Africa and around the world: when they are, what is at stake, and our latest coverage.
+            Every major election in Nigeria, across Africa and around the world: when they are, what is at stake, results and our coverage.
           </p>
-          <nav aria-label="Filter elections" className="flex flex-wrap gap-2 pt-1">
-            {[['', 'All'], ['NG', 'Nigeria'], ['AFRICA', 'Africa'], ['WORLD', 'World']].map(([v, l]) => (
-              <Link
-                key={l}
-                href={v ? `/elections?section=${v}` : '/elections'}
-                className={`px-3 py-1.5 rounded-full text-sm font-bold border ${filter === v ? 'bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-gray-900' : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 hover:border-blue-500'}`}
-              >
-                {l}
-              </Link>
-            ))}
-          </nav>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            {upcoming.length} upcoming · <span className="font-bold text-emerald-700 dark:text-emerald-400">{count('confirmed')} confirmed</span> ·{' '}
+            <span className="font-bold text-amber-700 dark:text-amber-400">{count('provisional')} provisional</span> ·{' '}
+            <span className="font-bold text-gray-700 dark:text-gray-300">{count('awaiting')} awaiting a date</span>
+          </p>
+          <TrackerFilter />
         </header>
 
         {races.some((r) => r.status === 'counting') && (
@@ -185,11 +199,11 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
           <p className="text-gray-500">No upcoming elections listed yet.</p>
         ) : (
           Array.from(groups.entries()).map(([month, list]) => (
-            <section key={month} className="space-y-3">
+            <section key={month} data-group className="space-y-3">
               <h2 className="text-sm font-black uppercase tracking-[0.15em] text-gray-500">{month}</h2>
               <ul className="space-y-4">
                 {list.map((e) => (
-                  <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} races={racesOf(e.id)} />
+                  <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} races={racesOf(e.id)} countryPage={pageOf(e)} />
                 ))}
               </ul>
             </section>
@@ -197,18 +211,34 @@ export default async function ElectionsPage({ searchParams }: { searchParams?: {
         )}
 
         {past.length > 0 && (
-          <section className="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-800">
+          <section data-group className="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-800">
             <h2 className="text-sm font-black uppercase tracking-[0.15em] text-gray-500">Recent elections</h2>
             <ul className="space-y-4">
               {past.map((e) => (
-                <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} races={racesOf(e.id)} />
+                <Card key={e.id} e={e} stories={storyOf.get(e.id) || []} races={racesOf(e.id)} countryPage={pageOf(e)} />
               ))}
             </ul>
           </section>
         )}
 
+        <p id="tracker-empty" hidden className="text-gray-500">
+          No elections listed for this region yet.
+        </p>
+
+        <section className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 text-sm space-y-2">
+          <h2 className="font-black">What the labels mean</h2>
+          <ul className="space-y-1">
+            {(['confirmed', 'provisional', 'awaiting'] as const).map((k) => (
+              <li key={k}>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${DATE_STATUS[k].cls}`}>{DATE_STATUS[k].name}</span>{' '}
+                <span className="text-gray-600 dark:text-gray-400">{DATE_STATUS[k].hint}.</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <p className="text-xs text-gray-500">
-          Dates can change. We check them against electoral commissions and official announcements. Spotted an error?{' '}
+          Dates can change. We check each one against the electoral commission or official announcements, and against IFES ElectionGuide, NDI, OSCE/ODIHR and Futurelect. Spotted an error?{' '}
           <Link href="/corrections" className="underline">
             Tell us
           </Link>
