@@ -115,14 +115,11 @@ export default function BentoFeedLayout({
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {feed.articles.slice(0, 3).map((art, idx) => (
-                          <StoryCard
-                            key={art.id || art.slug || idx}
-                            article={art}
-                            index={idx}
-                            countryCode={feed.country.code}
-                            variant="standard"
-                          />
+                        {feed.articles.slice(0, 6).map((art, idx) => (
+                          // With 3 stories, the 3rd is hidden on 2-column screens so no card sits alone.
+                          <div key={art.id || art.slug || idx} className={`h-full ${feed.articles.length === 3 && idx === 2 ? 'md:max-lg:hidden' : ''}`}>
+                            <StoryCard article={art} index={idx} countryCode={feed.country.code} variant="standard" />
+                          </div>
                         ))}
                       </div>
                     </div>
