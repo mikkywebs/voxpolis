@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { daysUntil, formatElectionDate, getElections } from '@/lib/elections';
+import { daysUntil, formatElectionDate, getElections, getPublicCountries } from '@/lib/elections';
 import { publishedRaceSummaries } from '@/lib/election-results';
 
 export const revalidate = 60;
@@ -11,7 +11,8 @@ export const revalidate = 60;
  */
 export async function GET(req: NextRequest) {
   const section = (req.nextUrl.searchParams.get('section') || 'NG').toUpperCase();
-  const [elections, races] = await Promise.all([getElections(), publishedRaceSummaries(60).catch(() => [])]);
+  const [elections, races, countries] = await Promise.all([getElections(), publishedRaceSummaries(60).catch(() => []), getPublicCountries()]);
+  const pages = new Set(countries.map((c) => c.slug));
 
   const recent = (iso: string) => Date.now() - new Date(iso).getTime() < 3 * 86400_000;
   const sectionOf = new Map(elections.map((e) => [e.id, e.section]));
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
   // Calendar for the side widget: next upcoming elections across all sections (the widget filters by tab).
   const slugOf = new Map<string, string>();
   races.forEach((r) => !slugOf.has(r.electionId) && slugOf.set(r.electionId, r.slug));
-  const upcoming = all.concat(elections.filter((e) => e.status === 'upcoming' && !e.election_date)).slice(0, 16).map((e) => ({
+  const upcoming = all.concat(elections.filter((e) => e.status === 'upcoming' && !e.election_date)).slice(0, 24).map((e) => ({
     id: e.id,
     country: e.country,
     section: e.section,
@@ -41,6 +42,8 @@ export async function GET(req: NextRequest) {
     date: formatElectionDate(e),
     days: daysUntil(e.election_date),
     results: slugOf.get(e.id) || null,
+    page: e.country_slug && pages.has(e.country_slug) ? `/elections/${e.country_slug}` : null,
+    status: e.date_status || 'confirmed',
   }));
 
   return NextResponse.json({

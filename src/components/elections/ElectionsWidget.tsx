@@ -19,6 +19,8 @@ interface Item {
   date: string;
   days: number | null;
   results: string | null;
+  page: string | null;
+  status: 'confirmed' | 'provisional' | 'awaiting';
 }
 
 const TABS: [string, string][] = [
@@ -111,7 +113,7 @@ export default function ElectionsWidget({ section = 'NG', limit = 6 }: { section
           <ul className="divide-y divide-gray-100 dark:divide-neutral-800">
             {list.map((e) => (
               <li key={e.id} className="py-2.5 first:pt-0">
-                <Link href={e.results ? `/elections/${e.results}` : `/elections#${e.id}`} className="group block">
+                <Link href={e.results ? `/elections/${e.results}` : e.page || `/elections#${e.id}`} className="group block">
                   <span className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
                       <span className="block text-sm font-extrabold text-gray-900 dark:text-white group-hover:underline">{e.country}</span>
@@ -123,7 +125,14 @@ export default function ElectionsWidget({ section = 'NG', limit = 6 }: { section
                       </span>
                     )}
                   </span>
-                  <span className="block text-[11px] text-gray-500 mt-0.5">{e.date}</span>
+                  <span className="block text-[11px] text-gray-500 mt-0.5">
+                    {e.date}
+                    {e.status !== 'confirmed' && (
+                      <span className={`ml-1.5 px-1.5 py-px rounded font-bold ${e.status === 'provisional' ? 'bg-amber-100 text-amber-800' : 'bg-gray-200 text-gray-700'}`}>
+                        {e.status === 'provisional' ? 'Provisional' : 'Awaiting date'}
+                      </span>
+                    )}
+                  </span>
                   {e.results && <span className="block text-[11px] font-bold text-red-600 mt-0.5">Results page →</span>}
                 </Link>
               </li>
@@ -131,7 +140,7 @@ export default function ElectionsWidget({ section = 'NG', limit = 6 }: { section
           </ul>
         )}
         <Link href="/elections" className="block text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-          Full elections calendar →
+          2027 Global Elections Tracker →
         </Link>
       </div>
     </section>
