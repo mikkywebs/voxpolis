@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import type { RaceSummary } from '@/lib/election-results';
 
@@ -28,7 +29,7 @@ function Tile({ k, v, sub }: { k: string; v: string; sub?: string }) {
   );
 }
 
-export default function Scoreboard({ initial, compact = false }: { initial: RaceSummary; compact?: boolean }) {
+export default function Scoreboard({ initial, compact = false, midAd }: { initial: RaceSummary; compact?: boolean; midAd?: ReactNode }) {
   const [s, setS] = useState(initial);
   const [showAll, setShowAll] = useState(false);
 
@@ -155,6 +156,9 @@ export default function Scoreboard({ initial, compact = false }: { initial: Race
           {showAll ? 'Show fewer' : `Show all ${s.contenders.length} ${s.mode === 'seats' ? 'parties' : 'candidates'}`}
         </button>
       )}
+
+      {/* Ad between the leaderboard and the state-by-state results */}
+      {!compact && midAd}
 
       {/* ---------- State by state ---------- */}
       {!compact && s.mode === 'votes' && s.areas.length > 0 && (

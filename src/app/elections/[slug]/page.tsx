@@ -7,6 +7,7 @@ import Scoreboard from '@/components/elections/Scoreboard';
 import { getRaceSummary, publishedRaceSummaries } from '@/lib/election-results';
 import { getCountryPage, storiesForWords } from '@/lib/elections';
 import CountryElections from '@/components/elections/CountryElections';
+import ElectionPageFrame, { EndAd, InContentAd } from '@/components/elections/ElectionPageFrame';
 
 // Rebuilt at most every 30 seconds; saving a result in the admin refreshes it at once.
 export const revalidate = 30;
@@ -48,7 +49,8 @@ export default async function RaceResultsPage({ params }: { params: { slug: stri
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 flex flex-col">
       <ArticleChrome countryCode="NG" />
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
+      <ElectionPageFrame section="NG" wide>
+        <div className="space-y-6">
         <nav aria-label="Breadcrumb" className="text-xs text-gray-500">
           <Link href="/elections" className="hover:underline">
             Elections
@@ -66,8 +68,10 @@ export default async function RaceResultsPage({ params }: { params: { slug: stri
             ))}
           </nav>
         )}
-        <Scoreboard initial={s} />
-      </main>
+        <Scoreboard initial={s} midAd={<InContentAd section="NG" />} />
+        <EndAd section="NG" />
+        </div>
+      </ElectionPageFrame>
       <Footer />
     </div>
   );
@@ -92,9 +96,10 @@ async function CountryPage({ slug }: { slug: string }) {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 flex flex-col">
       <ArticleChrome countryCode="NG" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-8">
-        <CountryElections country={country} elections={elections} polls={polls} races={mine} stories={stories} />
-      </main>
+      <ElectionPageFrame section={country.section}>
+        <CountryElections country={country} elections={elections} polls={polls} races={mine} stories={stories} midAd={<InContentAd section={country.section} />} />
+        <EndAd section={country.section} />
+      </ElectionPageFrame>
       <Footer />
     </div>
   );
