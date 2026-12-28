@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import SiteLogo from '@/components/branding/SiteLogo';
 import { ALL_COUNTRIES, getCountryByCode } from '@/config/countries';
 import { createClient } from '@/lib/supabase/client';
+import { uploadAdminImage } from '@/lib/upload-image';
 import {
   RefreshCw,
   Shield,
@@ -344,25 +345,8 @@ export default function AdminDashboardPage() {
     setUploadError('');
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await fetch('/api/admin/upload-image', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.imageUrl) {
-          setPubImage(data.imageUrl);
-        } else {
-          setUploadError('Failed to obtain image URL');
-        }
-      } else {
-        const data = await res.json().catch(() => ({}));
-        setUploadError(data.error || 'Image upload failed');
-      }
+      const imageUrl = await uploadAdminImage(file);
+      setPubImage(imageUrl);
     } catch (err: any) {
       setUploadError(err?.message || 'Image upload failed');
     } finally {
