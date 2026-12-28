@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { uploadAdminImage } from '@/lib/upload-image';
+import { describeBadReply, uploadAdminImage } from '@/lib/upload-image';
 import { articlePath, storySlug } from '@/lib/paths';
 import { ALL_COUNTRIES, getCountryByCode, getCountrySlug } from '@/config/countries';
 import { checkStory, CheckItem } from '@/lib/editorial/prepublish';
@@ -336,8 +336,14 @@ function Editor() {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
     });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(d.error || 'Something went wrong');
+    const text = await res.text();
+    let d: any;
+    try {
+      d = JSON.parse(text);
+    } catch {
+      throw new Error(describeBadReply(res.status, text));
+    }
+    if (!res.ok) throw new Error(d.error || `Something went wrong (server replied ${res.status})`);
     return d;
   };
 
