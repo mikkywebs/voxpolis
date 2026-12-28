@@ -46,6 +46,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import Link from 'next/link';
+import { AdsBadge } from '@/components/admin/AdAlerts';
 import { articlePath } from '@/lib/paths';
 
 interface ColumnistItem {
@@ -667,6 +668,7 @@ export default function AdminDashboardPage() {
           >
             <Megaphone className="w-4 h-4 text-amber-400" />
             <span>Ads and sponsors</span>
+            <AdsBadge />
           </button>
         </div>
 
@@ -707,6 +709,7 @@ export default function AdminDashboardPage() {
                 </Link>
                 <Link href="/admin/ads" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-amber-500 p-4 font-black text-white text-sm">
                   Ads manager
+                  <AdsBadge />
                   <span className="block text-[11px] font-semibold text-gray-400 mt-1">Bookings, prices, reports</span>
                 </Link>
                 <Link href="/admin/results" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-red-500 p-4 font-black text-white text-sm">
@@ -1280,7 +1283,7 @@ export default function AdminDashboardPage() {
                 first, then AdSense once approved, and nothing when empty.
               </p>
               <a href="/admin/ads" className="inline-block px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-sm font-black">
-                Open the Ads manager →
+                Open the Ads manager <AdsBadge /> →
               </a>
             </div>
           )}
