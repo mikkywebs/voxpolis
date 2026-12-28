@@ -10,7 +10,8 @@ import { adsAllowedHere } from '@/components/ads/AdScripts';
  * One ad space with one owner at a time:
  *   1. an advertiser who booked this space (native ad, labelled "Sponsored"),
  *   2. otherwise AdSense (or Monetag) if switched on and this space allows it,
- *   3. otherwise nothing at all: no empty box, no "your ad here".
+ *   3. otherwise Voxpolis's own "Advertise with us" ad, where a `fallback` is given,
+ *   4. otherwise nothing at all: no empty box.
  */
 
 type Placement = 'header' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
@@ -235,6 +236,7 @@ export default function AdSpace({
   look,
   pos = 1,
   wrapClassName,
+  fallback,
 }: {
   placement: Placement;
   section?: string;
@@ -243,12 +245,14 @@ export default function AdSpace({
   look?: 'card' | 'inline' | 'rail' | 'banner';
   pos?: 1 | 2; // 2 = a second space of the same kind on the page (shows a different ad, or nothing)
   wrapClassName?: string; // applied only when something shows, so an empty space takes no room
+  fallback?: JSX.Element; // our own house ad, shown only when nothing is booked and AdSense is off
 }) {
   const { ready, ad, ok } = useBookedAd(placement, section, isAllowed, pos);
   if (!ready || !ok) return null;
   const wrap = (el: JSX.Element) => (wrapClassName ? <div className={wrapClassName}>{el}</div> : el);
   if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' ? 'rail' : placement === 'header' ? 'banner' : 'card')} />);
-  return adsense && adProviderReady(adsense) ? wrap(<AdSlot slotLocation={adsense} isAllowed={isAllowed} />) : null;
+  if (adsense && adProviderReady(adsense)) return wrap(<AdSlot slotLocation={adsense} isAllowed={isAllowed} />);
+  return fallback ? wrap(fallback) : null;
 }
 
 /** Banner under the site header: a booked header ad, otherwise AdSense, otherwise nothing (takes no room). */

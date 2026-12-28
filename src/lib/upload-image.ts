@@ -92,3 +92,21 @@ export async function uploadAdminImage(file: File, token?: string | null): Promi
   if (!/^https:\/\//.test(String(d.imageUrl))) throw new Error('The image could not be stored. Please try again.');
   return d.imageUrl;
 }
+
+// Public booking page: shrinks the advertiser's image and uploads it to /api/ads/upload.
+export async function uploadAdImage(file: File): Promise<string> {
+  const small = await shrinkImage(file);
+  if (small.size > SAFE_BYTES) throw new Error('This image is still too big. Please use a smaller copy.');
+  const fd = new FormData();
+  fd.append('file', small);
+  const res = await fetch('/api/ads/upload', { method: 'POST', body: fd });
+  const text = await res.text();
+  let d: any = {};
+  try {
+    d = JSON.parse(text);
+  } catch {
+    throw new Error(`Upload failed. ${describeBadReply(res.status, text)}`);
+  }
+  if (!res.ok || !d.imageUrl) throw new Error(d.error || 'Upload failed. Please try again.');
+  return d.imageUrl;
+}

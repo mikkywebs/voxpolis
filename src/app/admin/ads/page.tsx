@@ -33,6 +33,9 @@ interface Campaign {
   impressions?: number;
   clicks?: number;
   created_at?: string;
+  booking_ref?: string | null;
+  payment_status?: 'unpaid' | 'pending' | 'paid' | 'refunded';
+  paid_at?: string | null;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -296,6 +299,10 @@ Thank you for advertising with Voxpolis.`;
                       {daysBetween(c.start_date, c.end_date)} days)
                     </p>
                     <p className="text-sm">
+                      {c.booking_ref && <span className="font-mono text-xs mr-2">{c.booking_ref}</span>}
+                      {c.payment_status === 'paid' && <span className="mr-2 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-black">Paid online{c.paid_at ? ` · ${c.paid_at.slice(0, 10)}` : ''}</span>}
+                      {c.payment_status === 'pending' && <span className="mr-2 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-black">Payment started, not confirmed</span>}
+                      {c.payment_status === 'refunded' && <span className="mr-2 rounded-full bg-gray-200 text-gray-700 px-2 py-0.5 text-xs font-black">Refunded</span>}
                       Price: <strong>{naira(Number(c.price_quoted || 0))}</strong> · Paid: <strong className={Number(c.amount_paid) >= Number(c.price_quoted) && c.price_quoted ? 'text-emerald-700' : 'text-amber-700'}>{naira(Number(c.amount_paid || 0))}</strong>
                       {c.status !== 'requested' && (
                         <>

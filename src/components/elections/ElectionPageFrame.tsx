@@ -1,3 +1,4 @@
+import { AdvertiseCard } from '@/components/ads/AdvertiseCard';
 import type { ReactNode } from 'react';
 import AdSpace, { HeaderAd } from '@/components/ads/AdSpace';
 import MostRead from '@/components/article/MostRead';
@@ -28,7 +29,7 @@ export default async function ElectionPageFrame({
         <aside className={`hidden ${wide ? 'min-[1440px]:block' : 'xl:block'} shrink-0 w-[300px] pt-8`} aria-label="Most read and sponsored">
           <MostRead items={mostRead} />
           <div className="sticky top-20 mt-6">
-            <AdSpace placement="rail" pos={2} section={section} adsense="sidebar" />
+            <AdSpace placement="rail" pos={2} section={section} adsense="sidebar" fallback={<AdvertiseCard />} />
           </div>
         </aside>
 
