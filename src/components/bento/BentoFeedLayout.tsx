@@ -33,7 +33,7 @@ interface BentoFeedLayoutProps {
   // SEO: visible page heading + intro (rendered on the server)
   heading?: string;
   intro?: string;
-  isHome?: boolean; // homepage: header banner beside the title, side banner beside the slider
+  topAds?: boolean; // homepage and section pages: header banner beside the title, side banner beside the slider
   secondaryTitle?: string;
 }
 
@@ -47,7 +47,7 @@ export default function BentoFeedLayout({
   secondaryFeeds = [],
   heading,
   intro,
-  isHome = false,
+  topAds: isHome = false,
   secondaryTitle,
 }: BentoFeedLayoutProps) {
   const router = useRouter();

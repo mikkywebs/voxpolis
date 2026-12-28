@@ -42,14 +42,14 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
   {
     key: 'header',
     name: 'Header banner',
-    where: 'At the top of every story and section page under the menu, and beside the homepage title',
+    where: 'At the top of every story under the menu, and beside the title on the homepage and the Nigeria, Africa and World pages',
     devices: 'Phones and computers',
     image: { design: '1456 × 180 px', ratio: '728:90 banner', shows: '728 × 90 on computers, full width (about 360 × 45) on phones; other shapes are shown whole, up to 250 px tall' },
   },
   {
     key: 'home_side',
-    name: 'Homepage side banner',
-    where: 'On the homepage, right beside the featured stories at the very top',
+    name: 'Top side banner',
+    where: 'At the top of the homepage and the Nigeria, Africa and World pages, right beside the featured stories',
     devices: 'Computers and large tablets',
     image: { design: '600 × 750 px', ratio: '4:5', shows: 'about 320 × 400 beside the featured stories, never cropped' },
   },
