@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { uploadAdminImage } from '@/lib/upload-image';
 import { NativeAdCard } from '@/components/ads/AdSpace';
 import { AdSettings, PLACEMENTS, imageAdvice, Placement, SECTIONS, Section, daysBetween, naira, placementName, quote, sectionName } from '@/lib/ads/pricing';
 
@@ -387,13 +388,12 @@ function Editor({
 
   const upload = async (file: File) => {
     setErr('');
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await fetch('/api/admin/upload-image', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
-    const d = await res.json();
-    if (!res.ok || !d.imageUrl) return setErr(d.error || 'Upload failed');
-    if (!/^https:\/\//.test(d.imageUrl)) return setErr('The image could not be stored. Try a smaller JPG or PNG.');
-    set({ image_url: d.imageUrl });
+    try {
+      const imageUrl = await uploadAdminImage(file, token);
+      set({ image_url: imageUrl });
+    } catch (e: any) {
+      setErr(e.message);
+    }
   };
 
   const save = async () => {

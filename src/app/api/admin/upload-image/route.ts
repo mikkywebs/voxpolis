@@ -85,10 +85,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+    const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024; // Vercel's request limit
     if (typeof file.size === 'number' && file.size > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
-        { success: false, error: 'Image file size must not exceed 5 MB' },
+        { success: false, error: 'Image is too big (over 4.5 MB). Try a smaller copy.' },
         { status: 400 }
       );
     }
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(arrayBuffer);
     if (buffer.byteLength > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
-        { success: false, error: 'Image file size must not exceed 5 MB' },
+        { success: false, error: 'Image is too big (over 4.5 MB). Try a smaller copy.' },
         { status: 400 }
       );
     }

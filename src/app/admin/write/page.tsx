@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { uploadAdminImage } from '@/lib/upload-image';
 import { articlePath, storySlug } from '@/lib/paths';
 import { ALL_COUNTRIES, getCountryByCode, getCountrySlug } from '@/config/countries';
 import { checkStory, CheckItem } from '@/lib/editorial/prepublish';
@@ -401,12 +402,8 @@ function Editor() {
     setUploading(true);
     setErr('');
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/admin/upload-image', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
-      const d = await res.json();
-      if (!res.ok || !d.imageUrl || String(d.imageUrl).startsWith('data:')) throw new Error(d.error || 'Upload failed. Try again.');
-      set({ image: d.imageUrl, credit: '', license: '', pageUrl: '' });
+      const imageUrl = await uploadAdminImage(file, token);
+      set({ image: imageUrl, credit: '', license: '', pageUrl: '' });
     } catch (e: any) {
       setErr(e.message);
     } finally {
