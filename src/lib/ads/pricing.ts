@@ -3,7 +3,7 @@
  * the booking form and the admin ads manager, so the price is always calculated the same way.
  */
 
-export type Placement = 'any' | 'header' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
+export type Placement = 'any' | 'header' | 'home_side' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
 export type Section = 'ALL' | 'NG' | 'AFRICA' | 'WORLD';
 export type Share = 'exclusive' | 'shared';
 
@@ -20,7 +20,7 @@ export interface AdSettings {
 
 export const DEFAULT_AD_SETTINGS: AdSettings = {
   currency: 'NGN',
-  daily: { header: 5000, rail: 3000, grid_card: 5000, story_inline: 6000, story_end: 4000, any: 2500 },
+  daily: { header: 5000, home_side: 6000, rail: 3000, grid_card: 5000, story_inline: 6000, story_end: 4000, any: 2500 },
   section_factor: { ALL: 1, NG: 0.8, AFRICA: 0.5, WORLD: 0.5 },
   shared_factor: 0.4,
   discounts: [
@@ -42,9 +42,16 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
   {
     key: 'header',
     name: 'Header banner',
-    where: 'Across the top of every story, the homepage and section pages, just under the menu',
+    where: 'At the top of every story and section page under the menu, and beside the homepage title',
     devices: 'Phones and computers',
     image: { design: '1456 × 180 px', ratio: '728:90 banner', shows: '728 × 90 on computers, full width (about 360 × 45) on phones; other shapes are shown whole, up to 250 px tall' },
+  },
+  {
+    key: 'home_side',
+    name: 'Homepage side banner',
+    where: 'On the homepage, right beside the featured stories at the very top',
+    devices: 'Computers and large tablets',
+    image: { design: '600 × 750 px', ratio: '4:5', shows: 'about 320 × 400 beside the featured stories, never cropped' },
   },
   {
     key: 'story_inline',

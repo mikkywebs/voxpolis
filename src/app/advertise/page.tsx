@@ -28,6 +28,13 @@ function Preview({ kind }: { kind: string }) {
         <div className={`${story} h-1.5 w-full`} />
       </div>
     );
+  if (kind === 'home_side')
+    return (
+      <div className="flex gap-1.5 w-full">
+        <div className="bg-gray-400 dark:bg-gray-600 rounded h-12 flex-[2]" />
+        <div className={`${ad} h-12 flex-1`} />
+      </div>
+    );
   if (kind === 'story_inline')
     return (
       <div className="space-y-1.5 w-full">

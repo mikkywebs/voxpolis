@@ -1,5 +1,6 @@
 'use client';
 
+import { AdvertiseCard } from '@/components/ads/AdvertiseCard';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { CountryConfig } from '@/config/countries';
@@ -358,7 +359,7 @@ export default function LeftWidgetRail({
 
       {/* Widget 6: Ad. Stays in view while the reader scrolls. Booked ad → AdSense → nothing. */}
       <div className="sticky top-20">
-        <AdSpace placement="rail" section={country.code} adsense="sidebar" />
+        <AdSpace placement="rail" section={country.code} adsense="sidebar" fallback={<AdvertiseCard />} />
       </div>
     </aside>
   );

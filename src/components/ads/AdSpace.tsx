@@ -14,7 +14,7 @@ import { adsAllowedHere } from '@/components/ads/AdScripts';
  *   4. otherwise nothing at all: no empty box.
  */
 
-type Placement = 'header' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
+type Placement = 'header' | 'home_side' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
 type AdsenseLocation = 'sidebar' | 'leaderboard' | 'below_dek' | 'mid_article' | 'below_sources' | 'skyscraper_left' | 'skyscraper_right';
 
 interface PublicAd {
@@ -108,7 +108,7 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
   }, [ad.id, preview]);
 
   const label = ad.political ? `Paid political advertisement · ${ad.political}` : `Sponsored · ${ad.advertiser}`;
-  const link = { href: ad.url, target: '_blank', rel: 'sponsored noopener', onClick: () => !preview && send(ad.id, 'click') };
+  const link = { href: ad.url || undefined, target: '_blank', rel: 'sponsored noopener', onClick: () => !preview && send(ad.id, 'click') };
 
   // Image ads: only the picture, with a "Sponsored ⓘ" tag. Text is shown only when there is no image.
   if (ad.image) {
@@ -210,17 +210,28 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
 }
 
 /** Fetches the booked ad for a space (or null). Shared by AdSpace and the news grid. */
+// One rotation order per page view, shared by every ad space on the page (so pos 1 and pos 2 differ).
+let pageSeed = Math.floor(Math.random() * 10);
+let seedPath = '';
+function seedFor(pathname: string) {
+  if (pathname !== seedPath) {
+    seedPath = pathname;
+    pageSeed = Math.floor(Math.random() * 10);
+  }
+  return pageSeed;
+}
+
 export function useBookedAd(placement: Placement, section: string, allowed = true, pos: 1 | 2 = 1) {
   const pathname = usePathname() || '';
-  const [state, setState] = useState<{ ready: boolean; ad: PublicAd | null; ok: boolean }>({ ready: false, ad: null, ok: false });
+  const [state, setState] = useState<{ ready: boolean; ad: PublicAd | null; ok: boolean; house: boolean }>({ ready: false, ad: null, ok: false, house: false });
   useEffect(() => {
     const ok = allowed && adsAllowedHere(pathname);
-    if (!ok) return setState({ ready: true, ad: null, ok: false });
+    if (!ok) return setState({ ready: true, ad: null, ok: false, house: false });
     let alive = true;
-    fetch(`/api/ads/serve?placement=${placement}&section=${encodeURIComponent(section || 'ALL')}${pos === 2 ? '&pos=2' : ''}`)
+    fetch(`/api/ads/serve?placement=${placement}&section=${encodeURIComponent(section || 'ALL')}${pos === 2 ? '&pos=2' : ''}&seed=${seedFor(pathname)}`)
       .then((r) => (r.ok ? r.json() : { ad: null }))
-      .then((d) => alive && setState({ ready: true, ad: d.ad || null, ok: true }))
-      .catch(() => alive && setState({ ready: true, ad: null, ok: true }));
+      .then((d) => alive && setState({ ready: true, ad: d.ad || null, ok: true, house: !!d.house }))
+      .catch(() => alive && setState({ ready: true, ad: null, ok: true, house: false }));
     return () => {
       alive = false;
     };
@@ -247,24 +258,29 @@ export default function AdSpace({
   wrapClassName?: string; // applied only when something shows, so an empty space takes no room
   fallback?: JSX.Element; // our own house ad, shown only when nothing is booked and AdSense is off
 }) {
-  const { ready, ad, ok } = useBookedAd(placement, section, isAllowed, pos);
+  const { ready, ad, ok, house } = useBookedAd(placement, section, isAllowed, pos);
   if (!ready || !ok) return null;
   const wrap = (el: JSX.Element) => (wrapClassName ? <div className={wrapClassName}>{el}</div> : el);
-  if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' ? 'rail' : placement === 'header' ? 'banner' : 'card')} />);
+  if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' || placement === 'home_side' ? 'rail' : placement === 'header' ? 'banner' : 'card')} />);
+  // Our own "Advertise with us" ad takes its turn in the rotation while this space has free seats.
+  if (house && fallback) return wrap(fallback);
   if (adsense && adProviderReady(adsense)) return wrap(<AdSlot slotLocation={adsense} isAllowed={isAllowed} />);
   return fallback ? wrap(fallback) : null;
 }
 
 /** Banner under the site header: a booked header ad, otherwise AdSense, otherwise nothing (takes no room). */
-export function HeaderAd({ section = 'ALL', isAllowed = true }: { section?: string; isAllowed?: boolean }) {
+export function HeaderAd({
+  section = 'ALL',
+  isAllowed = true,
+  wrapClassName = 'w-full max-w-[1500px] mx-auto px-4 sm:px-6 pt-4',
+  fallback,
+}: {
+  section?: string;
+  isAllowed?: boolean;
+  wrapClassName?: string;
+  fallback?: JSX.Element;
+}) {
   return (
-    <AdSpace
-      placement="header"
-      section={section}
-      adsense="leaderboard"
-      isAllowed={isAllowed}
-      look="banner"
-      wrapClassName="w-full max-w-[1500px] mx-auto px-4 sm:px-6 pt-4"
-    />
+    <AdSpace placement="header" section={section} adsense="leaderboard" isAllowed={isAllowed} look="banner" wrapClassName={wrapClassName} fallback={fallback} />
   );
 }

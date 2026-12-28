@@ -37,7 +37,7 @@ export default async function ElectionPageFrame({
 
         <aside className="hidden lg:block shrink-0 w-[300px] pt-8" aria-label="Sponsored">
           <div className="sticky top-20">
-            <AdSpace placement="rail" section={section} adsense="sidebar" />
+            <AdSpace placement="rail" section={section} adsense="sidebar" fallback={<AdvertiseCard />} />
           </div>
         </aside>
       </div>
