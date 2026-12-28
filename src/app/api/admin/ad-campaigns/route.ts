@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdmin } from '@/lib/admin/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { endFinishedCampaigns, getAdSettings, saveAdSettings } from '@/lib/ads/store';
+import { cleanupAdFiles, endFinishedCampaigns, getAdSettings, saveAdSettings } from '@/lib/ads/store';
 import { AdSettings, DEFAULT_AD_SETTINGS, PLACEMENTS, SECTIONS } from '@/lib/ads/pricing';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
   const auth = await verifyAdmin(req);
   if (!auth.authorized) return NextResponse.json({ error: auth.error }, { status: auth.status });
   await endFinishedCampaigns().catch(() => {});
+  await cleanupAdFiles().catch(() => {}); // frees storage from old ad uploads (quick)
   const [{ data }, settings] = await Promise.all([
     supabaseAdmin.from('ad_campaigns').select('*').order('created_at', { ascending: false }).limit(300),
     getAdSettings(),
@@ -47,6 +48,8 @@ export async function POST(req: NextRequest) {
       min_days: Math.max(1, Math.round(Number(s.min_days) || 30)),
       shared_factor: Math.min(1, Math.max(0.05, Number(s.shared_factor) || 0.4)),
       max_shared: Math.max(1, Math.min(10, Math.round(Number(s.max_shared) || 3))),
+      design_fee: Math.max(0, Math.round(Number(s.design_fee ?? 10000) || 0)),
+      usd_rate: Math.max(0, Number(s.usd_rate) || 0),
     };
     await saveAdSettings(clean);
     return NextResponse.json({ ok: true, settings: clean });

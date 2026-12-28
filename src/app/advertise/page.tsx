@@ -154,6 +154,12 @@ export default async function AdvertisePage() {
                 .join(', ')}
               .
             </li>
+            <li>
+              <strong>No design yet?</strong> We can design your ad for {naira(s.design_fee ?? 10000)}. Send your logo, colours and what you want to say; allow 1 extra day.
+            </li>
+            <li>
+              <strong>Paying from abroad:</strong> prices are in naira. Visa and Mastercard cards from any country work, and your bank converts the amount.
+            </li>
           </ul>
         </section>
 

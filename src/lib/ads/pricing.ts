@@ -16,6 +16,8 @@ export interface AdSettings {
   min_days: number;
   max_shared: number;
   booking_open: boolean;
+  design_fee: number; // "Design it for me" fee, in naira
+  usd_rate: number; // naira per US dollar for the rough dollar guide; 0 hides it
 }
 
 export const DEFAULT_AD_SETTINGS: AdSettings = {
@@ -30,6 +32,8 @@ export const DEFAULT_AD_SETTINGS: AdSettings = {
   min_days: 30,
   max_shared: 3,
   booking_open: true,
+  design_fee: 10000,
+  usd_rate: 0,
 };
 
 /** Image to design for each space. "design" is the file size to make (2x, sharp on all screens); "shows" is how big it appears. */
@@ -132,6 +136,12 @@ export function quote(s: AdSettings, placement: Placement, section: Section, sha
   const discountPct = [...s.discounts].sort((a, b) => b.min_days - a.min_days).find((d) => days >= d.min_days)?.pct || 0;
   const total = Math.round((subtotal * (1 - discountPct / 100)) / 100) * 100;
   return { days, daily: Math.round(daily), subtotal: Math.round(subtotal), discountPct, total, belowMinimum: days < s.min_days };
+}
+
+/** Rough dollar guide for foreign advertisers, e.g. "≈ $85". Empty when no rate is set. */
+export function usdGuide(nairaAmount: number, rate: number) {
+  if (!(rate > 0) || !(nairaAmount > 0)) return '';
+  return `≈ $${Math.max(1, Math.round(nairaAmount / rate)).toLocaleString('en-US')}`;
 }
 
 export function naira(n: number) {

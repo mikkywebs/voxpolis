@@ -36,6 +36,9 @@ interface Campaign {
   booking_ref?: string | null;
   payment_status?: 'unpaid' | 'pending' | 'paid' | 'refunded';
   paid_at?: string | null;
+  needs_design?: boolean;
+  design_brief?: string | null;
+  design_files?: string[] | null;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -325,6 +328,24 @@ Thank you for advertising with Voxpolis.`;
                       )}
                     </p>
                     {c.notes && <p className="text-sm text-gray-600 dark:text-gray-400 italic">“{c.notes}”</p>}
+                    {c.needs_design && (
+                      <div className="rounded-lg border border-violet-200 dark:border-violet-900 bg-violet-50 dark:bg-violet-950/30 p-3 space-y-2 text-sm">
+                        <p className="font-black text-violet-800 dark:text-violet-300">
+                          {c.image_url ? 'Design done (image uploaded)' : 'Design needed: make the ad, upload it with Edit, then approve'}
+                        </p>
+                        {c.design_brief && <p className="whitespace-pre-line text-gray-700 dark:text-gray-300">{c.design_brief}</p>}
+                        {!!c.design_files?.length && (
+                          <div className="flex flex-wrap gap-2">
+                            {c.design_files.map((u) => (
+                              <a key={u} href={u} target="_blank" rel="noopener" title="Open full size">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={u} alt="Customer file" className="h-16 w-16 rounded-lg object-cover border" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button type="button" onClick={() => setEditing(c)} className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm font-bold">
                         Edit
@@ -625,6 +646,14 @@ function Rates({ settings, api, onSaved }: { settings: AdSettings; api: (b?: any
         <div>
           <label className={label}>Minimum days</label>
           <input type="number" className={input} value={s.min_days} onChange={(e) => setS({ ...s, min_days: num(e.target.value) })} />
+        </div>
+        <div>
+          <label className={label}>Design fee (₦)</label>
+          <input type="number" className={input} value={s.design_fee ?? 10000} onChange={(e) => setS({ ...s, design_fee: num(e.target.value) })} />
+        </div>
+        <div>
+          <label className={label}>₦ per $1 (dollar guide, 0 = hide)</label>
+          <input type="number" className={input} value={s.usd_rate ?? 0} onChange={(e) => setS({ ...s, usd_rate: num(e.target.value) })} />
         </div>
         <label className="flex items-center gap-2 text-sm font-bold pt-5">
           <input type="checkbox" checked={s.booking_open} onChange={(e) => setS({ ...s, booking_open: e.target.checked })} />

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AdSettings, PLACEMENTS, Placement, SECTIONS, Section, Share, imageAdvice, naira, placementName, quote, sectionName } from '@/lib/ads/pricing';
+import { AdSettings, PLACEMENTS, Placement, SECTIONS, Section, Share, imageAdvice, naira, placementName, quote, sectionName, usdGuide } from '@/lib/ads/pricing';
 import { uploadAdImage } from '@/lib/upload-image';
 
 const input =
@@ -67,6 +67,10 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
     political_sponsor: '',
     notes: '',
     website: '', // hidden: only bots fill it in
+    needs_design: false,
+    design_brief: '',
+    design_colours: '',
+    design_files: [] as string[],
   });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const [uploading, setUploading] = useState(false);
@@ -76,6 +80,10 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
 
   const p = (placement || 'any') as Placement;
   const q = useMemo(() => quote(settings, p, section, share, days), [settings, p, section, share, days]);
+  const designFee = f.needs_design ? settings.design_fee || 0 : 0;
+  const total = q.total + designFee;
+  const usd = usdGuide(total, settings.usd_rate || 0);
+  const earliest = addDays(tomorrow, f.needs_design ? 1 : 0); // design takes an extra day
   const rate = (pl: Placement) => naira(settings.daily[pl] || 0);
   const end = addDays(start, days - 1);
 
@@ -91,10 +99,13 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
     if (step === 0 && !placement) return 'Choose where your ad should appear.';
     if (step === 3) {
       if (days < settings.min_days) return `The minimum booking is ${settings.min_days} days.`;
-      if (start < tomorrow) return 'Pick a start date from tomorrow.';
+      if (start < earliest) return f.needs_design ? 'With design, pick a start date from the day after tomorrow.' : 'Pick a start date from tomorrow.';
     }
     if (step === 4) {
-      if (!f.image_url) return 'Upload your ad image.';
+      if (f.needs_design) {
+        if (f.design_brief.trim().length < 20) return 'Describe the ad you want us to design (a few sentences).';
+      } else if (!f.image_url) return 'Upload your ad image.';
+      if (f.needs_design && start < earliest) setStart(earliest);
       if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(f.target_url)) return 'Enter the link people go to when they tap your ad (it starts with https://).';
       if (f.is_political && !f.political_sponsor.trim()) return 'Political ads must say who paid for them.';
     }
@@ -124,6 +135,20 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
     }
   };
 
+  const addDesignFile = async (file?: File) => {
+    if (!file || f.design_files.length >= 3) return;
+    setErr('');
+    setUploading(true);
+    try {
+      const url = await uploadAdImage(file);
+      setF((x) => ({ ...x, design_files: [...x.design_files, url].slice(0, 3) }));
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const pay = async () => {
     setErr('');
     setBusy(true);
@@ -131,18 +156,29 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
       const res = await fetch('/api/ads/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, headline: f.headline || f.advertiser_name, placement: p, section, share, days, start_date: start, pay_online: true }),
+        body: JSON.stringify({
+          ...f,
+          headline: f.headline || f.advertiser_name,
+          design_brief: f.needs_design ? `${f.design_brief.trim()}${f.design_colours.trim() ? `\nColours: ${f.design_colours.trim()}` : ''}` : '',
+          image_url: f.needs_design ? '' : f.image_url,
+          placement: p,
+          section,
+          share,
+          days,
+          start_date: start,
+          pay_online: true,
+        }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.id) throw new Error(d.error || 'Could not save your booking. Please try again.');
       if (!online) {
-        setDone({ ref: d.booking_ref, total: d.quote?.total || q.total });
+        setDone({ ref: d.booking_ref, total: d.quote?.total || total });
         return;
       }
       const r2 = await fetch('/api/ads/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: d.id, booking_ref: d.booking_ref }) });
       const d2 = await r2.json().catch(() => ({}));
       if (!r2.ok || !d2.url) {
-        setDone({ ref: d.booking_ref, total: d.quote?.total || q.total });
+        setDone({ ref: d.booking_ref, total: d.quote?.total || total });
         throw new Error(d2.error || 'Could not open the payment page. We saved your booking and will contact you.');
       }
       window.location.href = d2.url; // Paystack's secure page
@@ -178,7 +214,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
           <span>
             Step {step + 1} of {STEPS.length} · {STEPS[step]}
           </span>
-          {placement && <span className="text-blue-800 dark:text-blue-300 normal-case tracking-normal text-[14px] font-black">{naira(q.total)}</span>}
+          {placement && <span className="text-blue-800 dark:text-blue-300 normal-case tracking-normal text-[14px] font-black">{naira(total)}</span>}
         </div>
         <div className="mt-2 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
           <div className="h-full rounded-full bg-gradient-to-r from-blue-700 via-blue-600 to-red-600 transition-all duration-500" style={{ width: `${pct}%` }} />
@@ -250,7 +286,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className={label} htmlFor="start">Start date</label>
-                <input id="start" type="date" min={tomorrow} className={input} value={start} onChange={(e) => setStart(e.target.value)} />
+                <input id="start" type="date" min={earliest} className={input} value={start} onChange={(e) => setStart(e.target.value)} />
               </div>
               <div>
                 <label className={label} htmlFor="days">Number of days</label>
@@ -280,6 +316,47 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
         {step === 4 && (
           <>
             <h2 className="text-2xl font-black">Your ad</h2>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              <Choice on={!f.needs_design} onClick={() => set({ needs_design: false })} title="I have my ad image" sub="Upload a ready design." />
+              <Choice
+                on={f.needs_design}
+                onClick={() => set({ needs_design: true })}
+                title="Design it for me"
+                sub="Our team designs it. Allow 1 extra day."
+                right={`+${naira(settings.design_fee || 0)}`}
+              />
+            </div>
+            {f.needs_design ? (
+              <div className="space-y-4">
+                <div>
+                  <label className={label} htmlFor="brief">What should the ad say and show?</label>
+                  <textarea id="brief" rows={4} className={input} placeholder="Your message, offer or call to action, and anything that must appear (phone number, website, slogan)." value={f.design_brief} onChange={(e) => set({ design_brief: e.target.value })} />
+                </div>
+                <div>
+                  <label className={label} htmlFor="colours">Brand colours (optional)</label>
+                  <input id="colours" className={input} placeholder="e.g. green and white, or #1ed400" value={f.design_colours} onChange={(e) => set({ design_colours: e.target.value })} />
+                </div>
+                <div>
+                  <span className={label}>Your logo and any sample ads (up to 3 images)</span>
+                  <div className="flex flex-wrap gap-3">
+                    {f.design_files.map((u, i) => (
+                      <span key={u} className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={u} alt={`Sample ${i + 1}`} className="h-20 w-20 rounded-xl object-cover border border-gray-200 dark:border-gray-700" />
+                        <button type="button" aria-label="Remove" onClick={() => setF((x) => ({ ...x, design_files: x.design_files.filter((y) => y !== u) }))} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-black">×</button>
+                      </span>
+                    ))}
+                    {f.design_files.length < 3 && (
+                      <label className="h-20 w-20 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-blue-500 flex items-center justify-center text-center text-[11px] font-bold text-blue-700 cursor-pointer">
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => addDesignFile(e.target.files?.[0])} disabled={uploading} />
+                        {uploading ? '…' : '+ Add image'}
+                      </label>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+            <>
             <p className="text-[14px] text-gray-600 dark:text-gray-300">{imageAdvice(p)}</p>
             <label className="block rounded-2xl border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-blue-500 p-5 text-center cursor-pointer transition">
               <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => pickImage(e.target.files?.[0])} disabled={uploading} />
@@ -291,6 +368,8 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
               )}
               {f.image_url && <span className="block mt-2 text-sm font-bold text-blue-700">{uploading ? 'Uploading…' : 'Change image'}</span>}
             </label>
+            </>
+            )}
             <div>
               <label className={label} htmlFor="target_url">Where should a tap on your ad go?</label>
               <input id="target_url" type="url" className={input} placeholder="https://your-website-or-whatsapp-link" value={f.target_url} onChange={(e) => set({ target_url: e.target.value })} />
@@ -354,6 +433,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
                 ['Dates', `${niceDate(start)} – ${niceDate(end)} (${days} days)`],
                 ['Rate', `${naira(q.daily)} a day`],
                 ...(q.discountPct ? [['Discount', `${q.discountPct}% off ${naira(q.subtotal)}`]] : []),
+                ...(f.needs_design ? [['Ad design', `${naira(designFee)} (ready within 24 hours)`]] : []),
                 ['Advertiser', f.advertiser_name],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
@@ -363,11 +443,14 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
               ))}
               <div className="flex justify-between gap-4 px-4 py-3.5">
                 <dt className="font-black">Total</dt>
-                <dd className="font-black text-2xl text-blue-800 dark:text-blue-300">{naira(q.total)}</dd>
+                <dd className="text-right">
+                  <span className="block font-black text-2xl text-blue-800 dark:text-blue-300">{naira(total)}</span>
+                  {usd && <span className="block text-[12px] text-gray-500">{usd} · charged in naira; your bank converts it</span>}
+                </dd>
               </div>
             </dl>
             <p className="text-[13px] text-gray-500 leading-snug">
-              Every ad is checked by our editor before it goes live, usually within 24 hours. If we can’t run your ad, you get a full refund. By paying you agree to our{' '}
+              {f.needs_design && 'We send you the design to approve before it runs. '}Every ad is checked by our editor before it goes live, usually within 24 hours. If we can’t run your ad, you get a full refund. By paying you agree to our{' '}
               <Link href="/advertise#rules" className="underline">advertising rules</Link>.
             </p>
           </>
@@ -387,7 +470,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
           </button>
         ) : (
           <button type="button" onClick={pay} disabled={busy} className="px-7 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black shadow-md transition disabled:opacity-60">
-            {busy ? 'Please wait…' : online ? `Pay ${naira(q.total)} securely` : 'Send booking'}
+            {busy ? 'Please wait…' : online ? `Pay ${naira(total)} securely` : 'Send booking'}
           </button>
         )}
       </div>
