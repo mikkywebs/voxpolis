@@ -29,3 +29,24 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Booking wizard: each step slides in. */
+@keyframes vx-step-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes vx-step-back {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.vx-step-in { animation: vx-step-in 0.35s ease-out both; }
+.vx-step-back { animation: vx-step-back 0.35s ease-out both; }
+/* House ad card: a soft moving shine. */
+@keyframes vx-shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(220%) skewX(-20deg); }
+}
+.vx-shine { animation: vx-shine 4.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .vx-step-in, .vx-step-back, .vx-shine { animation: none; }
+}

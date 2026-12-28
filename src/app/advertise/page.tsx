@@ -5,7 +5,6 @@ import Footer from '@/components/layout/Footer';
 import { getAdSettings } from '@/lib/ads/store';
 import { PLACEMENTS, naira } from '@/lib/ads/pricing';
 import { SOCIAL } from '@/lib/site';
-import BookingForm from './BookingForm';
 
 export const revalidate = 300;
 
@@ -95,6 +94,11 @@ export default async function AdvertisePage() {
             Choose where your ad appears, or let us place it for you. You see the price before you book, and our team checks every ad before it
             goes live.
           </p>
+          {s.booking_open && (
+            <Link href="/advertise/book" className="inline-block px-6 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-black shadow-md">
+              Book your ad now →
+            </Link>
+          )}
         </header>
 
         <section className="space-y-4" aria-labelledby="spaces">
@@ -149,7 +153,13 @@ export default async function AdvertisePage() {
         <section className="space-y-4" aria-labelledby="book">
           <h2 id="book" className="text-2xl font-black">Get a price and book</h2>
           {s.booking_open ? (
-            <BookingForm settings={s} />
+            <div className="rounded-2xl bg-gradient-to-br from-[#0f172a] via-blue-900 to-blue-700 text-white p-6 sm:p-8 space-y-3">
+              <p className="text-lg font-bold">Pick your space, see the exact price and pay online in about 3 minutes.</p>
+              <p className="text-white/80 text-[15px]">Secure payment by Paystack: card, bank transfer or USSD. Full refund if we can’t run your ad.</p>
+              <Link href="/advertise/book" className="inline-block mt-1 px-6 py-3 rounded-xl bg-red-600 hover:bg-red-700 font-black shadow-lg">
+                Book your ad →
+              </Link>
+            </div>
           ) : (
             <p>Online booking is closed for now. Please contact us below.</p>
           )}

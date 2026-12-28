@@ -33,6 +33,9 @@ export async function POST(req: NextRequest) {
   const url = str(b?.target_url, 500);
   const headline = str(b?.headline, 90);
   if (!advertiser) return NextResponse.json({ error: 'Please enter the business or organisation name.' }, { status: 400 });
+  const online = b?.pay_online === true;
+  if (online && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    return NextResponse.json({ error: 'Please enter a valid email address. Paystack sends your receipt there.' }, { status: 400 });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && phone.replace(/\D/g, '').length < 10)
     return NextResponse.json({ error: 'Please enter an email address or a phone number so we can reach you.' }, { status: 400 });
   if (url && !/^https?:\/\/[^\s]+\.[^\s]+/.test(url)) return NextResponse.json({ error: 'The website link must start with https://' }, { status: 400 });
@@ -49,7 +52,10 @@ export async function POST(req: NextRequest) {
   if ((count || 0) >= 5) return NextResponse.json({ error: 'We have received several requests from you today. We will be in touch.' }, { status: 429 });
 
   const q = quote(s, placement, section, share, days);
-  const { error } = await supabaseAdmin.from('ad_campaigns').insert({
+  // Short reference the advertiser can quote, e.g. VXA-7K2Q9P.
+  const booking_ref = `VXA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  const { data: row, error } = await supabaseAdmin.from('ad_campaigns').insert({
+    booking_ref,
     advertiser_name: advertiser,
     contact_name: str(b?.contact_name, 120) || null,
     contact_email: email || null,
@@ -69,7 +75,7 @@ export async function POST(req: NextRequest) {
     political_sponsor: b?.is_political ? str(b?.political_sponsor, 160) || advertiser : null,
     notes: str(b?.notes, 1000) || null,
     status: 'requested',
-  });
-  if (error) return NextResponse.json({ error: 'Could not send your request. Please try again or contact us.' }, { status: 500 });
-  return NextResponse.json({ ok: true, quote: q });
+  }).select('id, booking_ref').single();
+  if (error || !row) return NextResponse.json({ error: 'Could not send your request. Please try again or contact us.' }, { status: 500 });
+  return NextResponse.json({ ok: true, quote: q, id: row.id, booking_ref: row.booking_ref });
 }

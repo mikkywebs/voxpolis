@@ -8,6 +8,7 @@ import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
 import AdSpace, { HeaderAd } from '@/components/ads/AdSpace';
 import ElectionsWidget from '@/components/elections/ElectionsWidget';
+import { AdvertiseCard, AdvertiseStrip } from '@/components/ads/AdvertiseCard';
 import MostRead from '@/components/article/MostRead';
 import StoryBody, { Para, readAlsoCount } from '@/components/article/StoryBody';
 import Footer from '@/components/layout/Footer';
@@ -189,7 +190,7 @@ export default async function ArticlePage({ params }: Props) {
         <aside className="hidden xl:block shrink-0 w-[300px] pt-8" aria-label="Elections and sponsored">
           <ElectionsWidget section={a.country_code} />
           <div className="sticky top-20 mt-6">
-            <AdSpace placement="rail" pos={2} section={a.country_code} adsense="sidebar" isAllowed={approved} />
+            <AdSpace placement="rail" pos={2} section={a.country_code} adsense="sidebar" isAllowed={approved} fallback={<AdvertiseCard />} />
           </div>
         </aside>
 
@@ -329,7 +330,7 @@ export default async function ArticlePage({ params }: Props) {
 
           {/* End of story, before "Read next": a booked sponsored card, otherwise AdSense, otherwise nothing. */}
           <div className="mt-8">
-            <AdSpace placement="story_end" section={a.country_code} adsense="below_sources" isAllowed={approved} look="inline" />
+            <AdSpace placement="story_end" section={a.country_code} adsense="below_sources" isAllowed={approved} look="inline" fallback={<AdvertiseStrip className="xl:hidden" />} />
           </div>
 
           <div className="mt-8" id="comments">
