@@ -93,6 +93,7 @@ export default function LiveFeed({ mode, initialCountryCode, initialArticles, wo
       secondaryTitle="More political news"
       heading={heading}
       intro={intro}
+      isHome={mode === 'home'}
     />
   );
 }

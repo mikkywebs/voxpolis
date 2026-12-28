@@ -95,7 +95,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
     }
     if (step === 4) {
       if (!f.image_url) return 'Upload your ad image.';
-      if (f.target_url && !/^https?:\/\/[^\s]+\.[^\s]+/.test(f.target_url)) return 'The link must start with https://';
+      if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(f.target_url)) return 'Enter the link people go to when they tap your ad (it starts with https://).';
       if (f.is_political && !f.political_sponsor.trim()) return 'Political ads must say who paid for them.';
     }
     if (step === 5) {
@@ -292,7 +292,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
               {f.image_url && <span className="block mt-2 text-sm font-bold text-blue-700">{uploading ? 'Uploading…' : 'Change image'}</span>}
             </label>
             <div>
-              <label className={label} htmlFor="target_url">Where should a click go? (optional)</label>
+              <label className={label} htmlFor="target_url">Where should a tap on your ad go?</label>
               <input id="target_url" type="url" className={input} placeholder="https://your-website-or-whatsapp-link" value={f.target_url} onChange={(e) => set({ target_url: e.target.value })} />
             </div>
             <div>

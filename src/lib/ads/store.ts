@@ -68,47 +68,63 @@ export async function saveAdSettings(s: AdSettings) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** House ad marker: Voxpolis's own "Advertise with us" ad takes a turn while a space has free seats. */
+export const HOUSE = 'house' as const;
+
 /**
- * The ad for one space: an approved, running campaign booked for this space (or "Let Voxpolis choose")
- * and this section (or the whole site). An exclusive booking for the exact space wins; otherwise one of the
- * shared ones is picked at random so they rotate. Null when nothing is booked (the space then falls back to AdSense).
+ * Order for one page view. `seed` comes from the page (the same for every space on it), so two spaces
+ * on one page (pos 1 and pos 2) never show the same ad, and each new page view can rotate the order.
  */
-/** Stable order for this hour, so two spaces on one page (pos 1 and pos 2) never show the same ad. */
-function hourlyOrder<T extends { id: string }>(list: T[]): T[] {
-  const hour = new Date().toISOString().slice(0, 13);
+function rotate<T extends { id: string }>(list: T[], seed: string): T[] {
   const score = (id: string) => {
     let h = 2166136261;
-    for (const ch of id + hour) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    for (const ch of id + seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return h >>> 0;
   };
   return [...list].sort((a, b) => score(a.id) - score(b.id));
 }
 
-export async function pickAd(placement: Exclude<Placement, 'any'>, section: Section, pos = 1): Promise<PublicAd | null> {
+/**
+ * The ad for one space:
+ * - an exclusive booking for this exact space always wins (no rotation, no house ad);
+ * - otherwise the shared bookings rotate, and while fewer than `max_shared` are booked,
+ *   our own "Advertise with us" ad takes one turn too, so free seats are still sold;
+ * - null when nothing is left for this position.
+ */
+export async function pickAd(placement: Exclude<Placement, 'any'>, section: Section, pos = 1, seed = '0'): Promise<PublicAd | typeof HOUSE | null> {
   const d = today();
-  const { data } = await supabaseAdmin
-    .from('ad_campaigns')
-    .select('id, advertiser_name, headline, body_text, cta_label, target_url, image_url, placement, section, share, is_political, political_sponsor')
-    .eq('status', 'approved')
-    .lte('start_date', d)
-    .gte('end_date', d)
-    .in('placement', placement === 'header' ? ['header'] : [placement, 'any']) // the banner needs a banner-shaped image
-    .in('section', [section, 'ALL'])
-    .limit(50);
-  const list = (data || []).filter((c: any) => c.headline && /^https?:\/\//.test(c.target_url));
-  if (!list.length) return null;
-  // An exclusive booking for this exact space always comes first.
+  const [{ data }, settings] = await Promise.all([
+    supabaseAdmin
+      .from('ad_campaigns')
+      .select('id, advertiser_name, headline, body_text, cta_label, target_url, image_url, placement, section, share, is_political, political_sponsor')
+      .eq('status', 'approved')
+      .lte('start_date', d)
+      .gte('end_date', d)
+      .in('placement', placement === 'header' ? ['header'] : [placement, 'any']) // the banner needs a banner-shaped image
+      .in('section', [section, 'ALL'])
+      .limit(50),
+    getAdSettings(),
+  ]);
+  const list = (data || []).filter((c: any) => c.image_url || c.headline);
   const exclusive = list.filter((c: any) => c.share === 'exclusive' && c.placement === placement);
-  const ordered = exclusive.length ? [...hourlyOrder(exclusive), ...hourlyOrder(list.filter((c: any) => !exclusive.includes(c)))] : hourlyOrder(list);
+  let ordered: any[];
+  if (exclusive.length) {
+    ordered = rotate(exclusive, seed);
+  } else {
+    const seats: any[] = [...list];
+    if (list.length < Math.max(1, settings.max_shared)) seats.push({ id: HOUSE });
+    ordered = rotate(seats, seed);
+  }
   const c: any = ordered[pos - 1];
   if (!c) return null;
+  if (c.id === HOUSE) return HOUSE;
   return {
     id: c.id,
     advertiser: c.advertiser_name,
-    headline: c.headline,
+    headline: c.headline || c.advertiser_name,
     text: c.body_text,
     cta: c.cta_label || 'Learn more',
-    url: c.target_url,
+    url: /^https?:\/\//.test(c.target_url || '') ? c.target_url : '',
     image: c.image_url || null,
     political: c.is_political ? c.political_sponsor || c.advertiser_name : null,
   };

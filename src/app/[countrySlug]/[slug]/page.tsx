@@ -391,7 +391,7 @@ export default async function ArticlePage({ params }: Props) {
         <aside className="hidden lg:block shrink-0 w-[300px] pt-8" aria-label="Most read and sponsored">
           <MostRead items={mostRead} />
           <div className="sticky top-20 mt-6">
-            <AdSpace placement="rail" section={a.country_code} adsense="sidebar" isAllowed={approved} />
+            <AdSpace placement="rail" section={a.country_code} adsense="sidebar" isAllowed={approved} fallback={<AdvertiseCard />} />
           </div>
         </aside>
       </div>

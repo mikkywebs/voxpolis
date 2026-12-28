@@ -4,7 +4,8 @@ import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BentoHeader from './BentoHeader';
 import BreakingTicker from './BreakingTicker';
-import { HeaderAd, NativeAdCard, useBookedAd } from '@/components/ads/AdSpace';
+import AdSpace, { HeaderAd, NativeAdCard, useBookedAd } from '@/components/ads/AdSpace';
+import { AdvertiseBanner, AdvertiseCard } from '@/components/ads/AdvertiseCard';
 import LeftWidgetRail from './LeftWidgetRail';
 import HeroPopularitySlider from './HeroPopularitySlider';
 import { pickFeatured } from '@/lib/featured';
@@ -32,6 +33,7 @@ interface BentoFeedLayoutProps {
   // SEO: visible page heading + intro (rendered on the server)
   heading?: string;
   intro?: string;
+  isHome?: boolean; // homepage: header banner beside the title, side banner beside the slider
   secondaryTitle?: string;
 }
 
@@ -45,6 +47,7 @@ export default function BentoFeedLayout({
   secondaryFeeds = [],
   heading,
   intro,
+  isHome = false,
   secondaryTitle,
 }: BentoFeedLayoutProps) {
   const router = useRouter();
@@ -72,6 +75,8 @@ export default function BentoFeedLayout({
   const heroStories = pickFeatured(featuredArticles, articles);
   const heroIds = new Set(heroStories.map((a) => a.id));
   const rest = articles.filter((a) => !heroIds.has(a.id));
+  // On computers the space beside the slider is an ad space (homepage side banner); the story that used to
+  // sit there joins the grid below, so no story is lost. On phones that space is not used.
   const adjacentStory = rest[0];
 
   // Grid below Row 1: Definite limit with clean pagination (6 cards per page, max 10 pages)
@@ -79,7 +84,7 @@ export default function BentoFeedLayout({
   const gridAd = useBookedAd('grid_card', selectedCountry.code);
   const CARDS_PER_PAGE = gridAd.ad ? 5 : 6;
   const MAX_PAGES = 10;
-  const feedPool = rest.slice(1);
+  const feedPool = isHome ? rest : rest.slice(1);
   const totalPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(feedPool.length / CARDS_PER_PAGE)));
   const startIndex = (currentPage - 1) * CARDS_PER_PAGE;
   const currentGridCards = feedPool.slice(startIndex, startIndex + CARDS_PER_PAGE);
@@ -139,15 +144,19 @@ export default function BentoFeedLayout({
       {/* 2. Breaking News Ticker Bar */}
       <BreakingTicker articles={articles} countryCode={selectedCountry.code} />
 
-      {/* Header banner (booked banner, otherwise AdSense, otherwise nothing) */}
-      <HeaderAd section={selectedCountry.code} />
+      {/* Header banner (booked banner, otherwise AdSense, otherwise nothing). On the homepage it sits beside the title instead. */}
+      {!(isHome && heading) && <HeaderAd section={selectedCountry.code} />}
 
       {/* 3. Main Bento Feed Area */}
       <main className="flex-1 max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
         {heading && (
-          <div className="mb-5">
-            <h1 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">{heading}</h1>
-            {intro && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 max-w-3xl">{intro}</p>}
+          <div className={isHome ? 'mb-5 flex flex-col lg:flex-row lg:items-center gap-4' : 'mb-5'}>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">{heading}</h1>
+              {intro && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 max-w-3xl">{intro}</p>}
+            </div>
+            {/* Header banner space (728 × 90), beside the title on computers, under it on phones. */}
+            {isHome && <HeaderAd section={selectedCountry.code} wrapClassName="w-full lg:w-[600px] xl:w-[728px] shrink-0" fallback={<AdvertiseBanner />} />}
           </div>
         )}
         {!loading && articles.length === 0 ? (
@@ -190,13 +199,22 @@ export default function BentoFeedLayout({
                   countryCode={selectedCountry.code}
                 />
 
-                {adjacentStory && (
-                  <StoryCard
-                    article={adjacentStory}
-                    index={5}
-                    countryCode={selectedCountry.code}
-                    variant="adjacent"
-                  />
+                {isHome ? (
+                  // Homepage side banner (600 × 750 image), computers and large tablets only.
+                  <div className="hidden lg:flex items-center justify-center">
+                    <div className="w-full max-w-[340px]">
+                      <AdSpace placement="home_side" section={selectedCountry.code} look="rail" fallback={<AdvertiseCard />} />
+                    </div>
+                  </div>
+                ) : (
+                  adjacentStory && (
+                    <StoryCard
+                      article={adjacentStory}
+                      index={5}
+                      countryCode={selectedCountry.code}
+                      variant="adjacent"
+                    />
+                  )
                 )}
               </div>
 
