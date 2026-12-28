@@ -60,7 +60,7 @@ export async function shrinkImage(file: File): Promise<File> {
 }
 
 // Returns the stored image URL, or throws an Error with a plain message.
-export async function uploadAdminImage(file: File, token?: string): Promise<string> {
+export async function uploadAdminImage(file: File, token?: string | null): Promise<string> {
   const small = await shrinkImage(file);
   if (small.size > SAFE_BYTES) {
     throw new Error('This image is still too big after shrinking. Export a smaller copy and try again.');
