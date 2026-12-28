@@ -155,7 +155,11 @@ export default async function AdvertisePage() {
               .
             </li>
             <li>
-              <strong>No design yet?</strong> We can design your ad for {naira(s.design_fee ?? 10000)}. Send your logo, colours and what you want to say; allow 1 extra day.
+              <strong>Several spaces:</strong> book as many spaces as you like in one order and pay once.{' '}
+              {s.bundle_pct > 0 && `Book ${s.bundle_min} or more and get ${s.bundle_pct}% off every space.`}
+            </li>
+            <li>
+              <strong>No design yet?</strong> We can design your ad for {naira(s.design_fee ?? 10000)}, plus {naira(s.design_extra_fee ?? 5000)} for each extra size. Send your logo, colours and what you want to say; allow 1 extra day.
             </li>
             <li>
               <strong>Paying from abroad:</strong> prices are in naira. Visa and Mastercard cards from any country work, and your bank converts the amount.

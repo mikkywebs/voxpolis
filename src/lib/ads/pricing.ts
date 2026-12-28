@@ -16,7 +16,10 @@ export interface AdSettings {
   min_days: number;
   max_shared: number;
   booking_open: boolean;
-  design_fee: number; // "Design it for me" fee, in naira
+  design_fee: number; // "Design it for me" fee for the first image size, in naira
+  design_extra_fee: number; // each extra image size we design
+  bundle_min: number; // book this many spaces or more...
+  bundle_pct: number; // ...and get this % off every space
   usd_rate: number; // naira per US dollar for the rough dollar guide; 0 hides it
 }
 
@@ -33,6 +36,9 @@ export const DEFAULT_AD_SETTINGS: AdSettings = {
   max_shared: 3,
   booking_open: true,
   design_fee: 10000,
+  design_extra_fee: 5000,
+  bundle_min: 3,
+  bundle_pct: 10,
   usd_rate: 0,
 };
 
@@ -81,9 +87,9 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
   {
     key: 'rail',
     name: 'Sticky side column',
-    where: 'Side columns that stay in view while readers scroll: homepage, section pages and beside every story',
+    where: 'Side columns that stay in view while readers scroll: homepage, section pages and both sides of every story',
     devices: 'Computers and large tablets',
-    image: { design: '600 px wide, 500 to 750 px tall', ratio: '6:5 to 4:5', shows: '300 px wide in its own shape (for example 300 × 250 or 300 × 375), never cropped' },
+    image: { design: '600 × 1200 px (300 × 600 skyscraper) or 600 × 750 px', ratio: '1:2 or 4:5', shows: '300 px wide in its own shape (up to 300 × 600), never cropped' },
   },
   {
     key: 'any',
@@ -146,4 +152,47 @@ export function usdGuide(nairaAmount: number, rate: number) {
 
 export function naira(n: number) {
   return `₦${Math.round(n).toLocaleString('en-NG')}`;
+}
+
+/** The image shapes used across the site. Several spaces share one shape, so a multi-space booking needs few images. */
+export type ImageGroup = 'banner' | 'wide' | 'tall' | 'side';
+export const IMAGE_GROUPS: Record<ImageGroup, { name: string; size: string }> = {
+  banner: { name: 'Banner', size: '1456 × 180 px' },
+  wide: { name: 'Wide card', size: '1200 × 675 px (16:9)' },
+  tall: { name: 'Tall', size: '600 × 750 px (4:5)' },
+  side: { name: 'Side skyscraper', size: '600 × 1200 px (300 × 600)' },
+};
+/** Which image a space uses. The side columns use the skyscraper when there is one, otherwise the tall image. */
+export function imageGroupFor(p: Placement, hasSkyscraper: boolean): ImageGroup {
+  if (p === 'header') return 'banner';
+  if (p === 'grid_card') return 'wide';
+  if (p === 'rail') return hasSkyscraper ? 'side' : 'tall';
+  return 'tall';
+}
+/** The distinct image shapes a set of spaces needs. */
+export function imageGroupsNeeded(spaces: Placement[], skyscraper: boolean): ImageGroup[] {
+  const order: ImageGroup[] = ['banner', 'wide', 'tall', 'side'];
+  const set = new Set(spaces.map((p) => imageGroupFor(p, skyscraper)));
+  return order.filter((g) => set.has(g));
+}
+
+export interface OrderQuote {
+  lines: { placement: Placement; quote: Quote; price: number }[];
+  bundlePct: number;
+  spacesTotal: number;
+  designFee: number;
+  total: number;
+}
+
+/** Price of a booking for one or more spaces (same audience, sharing and dates), plus design if asked for. */
+export function quoteOrder(s: AdSettings, spaces: Placement[], section: Section, share: Share, days: number, design: { on: boolean; sizes: number }): OrderQuote {
+  const unique = Array.from(new Set(spaces));
+  const bundlePct = unique.length >= (s.bundle_min || 3) ? s.bundle_pct || 0 : 0;
+  const lines = unique.map((placement) => {
+    const q = quote(s, placement, section, share, days);
+    return { placement, quote: q, price: Math.round((q.total * (1 - bundlePct / 100)) / 100) * 100 };
+  });
+  const spacesTotal = lines.reduce((a, l) => a + l.price, 0);
+  const designFee = design.on && design.sizes > 0 ? (s.design_fee || 0) + (s.design_extra_fee || 0) * (design.sizes - 1) : 0;
+  return { lines, bundlePct, spacesTotal, designFee, total: spacesTotal + designFee };
 }

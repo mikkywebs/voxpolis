@@ -49,6 +49,9 @@ export async function POST(req: NextRequest) {
       shared_factor: Math.min(1, Math.max(0.05, Number(s.shared_factor) || 0.4)),
       max_shared: Math.max(1, Math.min(10, Math.round(Number(s.max_shared) || 3))),
       design_fee: Math.max(0, Math.round(Number(s.design_fee ?? 10000) || 0)),
+      design_extra_fee: Math.max(0, Math.round(Number(s.design_extra_fee ?? 5000) || 0)),
+      bundle_min: Math.max(2, Math.round(Number(s.bundle_min) || 3)),
+      bundle_pct: Math.min(90, Math.max(0, Number(s.bundle_pct ?? 10) || 0)),
       usd_rate: Math.max(0, Number(s.usd_rate) || 0),
     };
     await saveAdSettings(clean);
@@ -83,7 +86,12 @@ export async function POST(req: NextRequest) {
       // Going live needs a complete ad.
       const { data: c } = await supabaseAdmin.from('ad_campaigns').select('*').eq('id', b?.id).maybeSingle();
       if (!c) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-      const missing = [!c.headline && 'headline', !/^https?:\/\//.test(c.target_url || '') && 'link', c.is_political && !c.political_sponsor && 'who paid (political ad)'].filter(Boolean);
+      const missing = [
+        !c.headline && 'headline',
+        !/^https?:\/\//.test(c.target_url || '') && 'link',
+        c.is_political && !c.political_sponsor && 'who paid (political ad)',
+        c.needs_design && !c.image_url && 'designed image',
+      ].filter(Boolean);
       if (missing.length) return NextResponse.json({ error: `Add the ${missing.join(', ')} before approving.` }, { status: 400 });
       if (c.share === 'exclusive' && c.placement !== 'any') {
         const { data: clash } = await supabaseAdmin
