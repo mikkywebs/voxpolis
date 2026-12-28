@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import BentoHeader from './BentoHeader';
 import BreakingTicker from './BreakingTicker';
 import AdSpace, { HeaderAd, NativeAdCard, useBookedAd } from '@/components/ads/AdSpace';
-import { AdvertiseBanner, AdvertiseCard } from '@/components/ads/AdvertiseCard';
+import { AdvertiseBanner, AdvertiseCard, AdvertiseStrip } from '@/components/ads/AdvertiseCard';
 import LeftWidgetRail from './LeftWidgetRail';
 import HeroPopularitySlider from './HeroPopularitySlider';
 import { pickFeatured } from '@/lib/featured';
@@ -217,6 +217,19 @@ export default function BentoFeedLayout({
                   )
                 )}
               </div>
+
+              {/* Top side banner on phones and small tablets: same booking and image, just under the slider. */}
+              {isHome && (
+                <div className="lg:hidden">
+                  <AdSpace
+                    placement="home_side"
+                    section={selectedCountry.code}
+                    look="rail"
+                    wrapClassName="w-full max-w-[360px] mx-auto"
+                    fallback={<AdvertiseStrip />}
+                  />
+                </div>
+              )}
 
               {/* Mobile Interleaved Strip: Weather + Civic Poll rendered right after Hero Slider on mobile */}
               <LeftWidgetRail country={selectedCountry} trendingArticles={articles} variant="mobile_strip" />

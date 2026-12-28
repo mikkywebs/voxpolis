@@ -59,9 +59,9 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
   {
     key: 'home_side',
     name: 'Top side banner',
-    where: 'At the top of the homepage and the Nigeria, Africa and World pages, right beside the featured stories',
-    devices: 'Computers and large tablets',
-    image: { design: '600 × 750 px', ratio: '4:5', shows: 'about 320 × 400 beside the featured stories, never cropped' },
+    where: 'At the top of the homepage and the Nigeria, Africa and World pages: beside the featured stories on computers, just under them on phones',
+    devices: 'Phones and computers',
+    image: { design: '600 × 750 px', ratio: '4:5', shows: 'about 320 × 400 on computers and full phone width (up to 360 × 450) on phones, never cropped' },
   },
   {
     key: 'story_inline',
@@ -88,7 +88,7 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
     key: 'rail',
     name: 'Sticky side column',
     where: 'Side columns that stay in view while readers scroll: homepage, section pages and both sides of every story',
-    devices: 'Computers and large tablets',
+    devices: 'Computers and large tablets only (not shown on phones)',
     image: { design: '600 × 1200 px (300 × 600 skyscraper) or 600 × 750 px', ratio: '1:2 or 4:5', shows: '300 px wide in its own shape (up to 300 × 600), never cropped' },
   },
   {
