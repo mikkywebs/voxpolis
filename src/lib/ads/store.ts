@@ -138,3 +138,45 @@ export async function countAd(id: string, kind: 'view' | 'click') {
 export async function endFinishedCampaigns() {
   await supabaseAdmin.from('ad_campaigns').update({ status: 'ended', updated_at: new Date().toISOString() }).eq('status', 'approved').lt('end_date', today());
 }
+
+/**
+ * Keeps ad uploads from filling storage. Files live in article-images/ad-submissions/.
+ * - uploads never used by any booking: deleted after 3 days
+ * - a booking's sample files and ad image: deleted 30 days after it ended or was declined
+ * Runs when the admin opens the ads manager, so it costs nothing extra.
+ */
+export async function cleanupAdFiles() {
+  const BUCKET = 'article-images';
+  const PREFIX = 'ad-submissions';
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
+  const pathOf = (u?: string | null) => (u && u.startsWith(base) ? decodeURIComponent(u.slice(base.length)) : null);
+
+  const { data: rows } = await supabaseAdmin.from('ad_campaigns').select('id, image_url, design_files, status, end_date, updated_at').limit(2000);
+  const cutoff = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const keep = new Set<string>();
+  const remove = new Set<string>();
+  const clearIds: string[] = [];
+  for (const r of rows || []) {
+    const files = [pathOf(r.image_url), ...((r.design_files as string[]) || []).map(pathOf)].filter(Boolean) as string[];
+    const finished = (r.status === 'ended' && `${r.end_date}T00:00:00Z` < cutoff) || (r.status === 'rejected' && String(r.updated_at) < cutoff);
+    const own = files.filter((f) => f.startsWith(`${PREFIX}/`)); // never touch story photos or admin uploads
+    if (finished && own.length) {
+      own.forEach((f) => remove.add(f));
+      clearIds.push(r.id);
+    } else files.forEach((f) => keep.add(f));
+  }
+
+  const { data: listed } = await supabaseAdmin.storage.from(BUCKET).list(PREFIX, { limit: 1000, sortBy: { column: 'created_at', order: 'asc' } });
+  const threeDays = Date.now() - 3 * 86400_000;
+  for (const o of listed || []) {
+    const path = `${PREFIX}/${o.name}`;
+    const made = new Date((o as any).created_at || 0).getTime();
+    if (!keep.has(path) && made && made < threeDays) remove.add(path);
+  }
+  Array.from(keep).forEach((k) => remove.delete(k));
+  if (!remove.size) return { removed: 0 };
+  const paths = Array.from(remove);
+  for (let i = 0; i < paths.length; i += 100) await supabaseAdmin.storage.from(BUCKET).remove(paths.slice(i, i + 100));
+  if (clearIds.length) await supabaseAdmin.from('ad_campaigns').update({ image_url: null, design_files: [] }).in('id', clearIds);
+  return { removed: paths.length };
+}

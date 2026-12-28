@@ -36,6 +36,9 @@ interface Campaign {
   booking_ref?: string | null;
   payment_status?: 'unpaid' | 'pending' | 'paid' | 'refunded';
   paid_at?: string | null;
+  needs_design?: boolean;
+  design_brief?: string | null;
+  design_files?: string[] | null;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -144,6 +147,27 @@ export default function AdsManager() {
       clicks: live.reduce((n, c) => n + Number(c.clicks || 0), 0),
     };
   }, [groups, campaigns]);
+
+  // Every space booked together under one reference (multi-space orders).
+  const orderOf = (c: Campaign) => (c.booking_ref ? campaigns.filter((x) => x.booking_ref === c.booking_ref) : [c]);
+  const approveOrder = async (c: Campaign) => {
+    const ids = orderOf(c).filter((x) => x.status === 'requested' || x.status === 'paused').map((x) => x.id!);
+    setErr('');
+    setMsg('');
+    setBusy('order' + c.booking_ref);
+    const failed: string[] = [];
+    for (const id of ids) {
+      try {
+        await api({ action: 'status', id, status: 'approved' });
+      } catch (e: any) {
+        failed.push(`${placementName(campaigns.find((x) => x.id === id)?.placement || '')}: ${e.message}`);
+      }
+    }
+    setBusy('');
+    if (failed.length) setErr(failed.join(' · '));
+    else setMsg(`Approved ${ids.length} spaces. They show from the start date.`);
+    await load();
+  };
 
   const act = async (id: string, status: Status, confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -299,7 +323,12 @@ Thank you for advertising with Voxpolis.`;
                       {daysBetween(c.start_date, c.end_date)} days)
                     </p>
                     <p className="text-sm">
-                      {c.booking_ref && <span className="font-mono text-xs mr-2">{c.booking_ref}</span>}
+                      {c.booking_ref && (
+                        <span className="font-mono text-xs mr-2">
+                          {c.booking_ref}
+                          {orderOf(c).length > 1 && ` · space ${orderOf(c).findIndex((x) => x.id === c.id) + 1} of ${orderOf(c).length}`}
+                        </span>
+                      )}
                       {c.payment_status === 'paid' && <span className="mr-2 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-black">Paid online{c.paid_at ? ` · ${c.paid_at.slice(0, 10)}` : ''}</span>}
                       {c.payment_status === 'pending' && <span className="mr-2 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-black">Payment started, not confirmed</span>}
                       {c.payment_status === 'refunded' && <span className="mr-2 rounded-full bg-gray-200 text-gray-700 px-2 py-0.5 text-xs font-black">Refunded</span>}
@@ -325,6 +354,24 @@ Thank you for advertising with Voxpolis.`;
                       )}
                     </p>
                     {c.notes && <p className="text-sm text-gray-600 dark:text-gray-400 italic">“{c.notes}”</p>}
+                    {c.needs_design && (
+                      <div className="rounded-lg border border-violet-200 dark:border-violet-900 bg-violet-50 dark:bg-violet-950/30 p-3 space-y-2 text-sm">
+                        <p className="font-black text-violet-800 dark:text-violet-300">
+                          {c.image_url ? 'Design done (image uploaded)' : 'Design needed: make the ad, upload it with Edit, then approve'}
+                        </p>
+                        {c.design_brief && <p className="whitespace-pre-line text-gray-700 dark:text-gray-300">{c.design_brief}</p>}
+                        {!!c.design_files?.length && (
+                          <div className="flex flex-wrap gap-2">
+                            {c.design_files.map((u) => (
+                              <a key={u} href={u} target="_blank" rel="noopener" title="Open full size">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={u} alt="Customer file" className="h-16 w-16 rounded-lg object-cover border" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button type="button" onClick={() => setEditing(c)} className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm font-bold">
                         Edit
@@ -332,6 +379,11 @@ Thank you for advertising with Voxpolis.`;
                       {(c.status === 'requested' || c.status === 'paused' || c.status === 'rejected') && (
                         <button type="button" disabled={!!busy} onClick={() => act(c.id!, 'approved')} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-bold disabled:opacity-50">
                           {c.status === 'paused' ? 'Resume' : 'Approve'}
+                        </button>
+                      )}
+                      {c.status === 'requested' && orderOf(c).filter((x) => x.status === 'requested').length > 1 && (
+                        <button type="button" disabled={!!busy} onClick={() => approveOrder(c)} className="px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-sm font-bold disabled:opacity-50">
+                          Approve whole order ({orderOf(c).filter((x) => x.status === 'requested').length})
                         </button>
                       )}
                       {c.status === 'approved' && (
@@ -625,6 +677,26 @@ function Rates({ settings, api, onSaved }: { settings: AdSettings; api: (b?: any
         <div>
           <label className={label}>Minimum days</label>
           <input type="number" className={input} value={s.min_days} onChange={(e) => setS({ ...s, min_days: num(e.target.value) })} />
+        </div>
+        <div>
+          <label className={label}>Design fee (₦)</label>
+          <input type="number" className={input} value={s.design_fee ?? 10000} onChange={(e) => setS({ ...s, design_fee: num(e.target.value) })} />
+        </div>
+        <div>
+          <label className={label}>Design fee, each extra size (₦)</label>
+          <input type="number" className={input} value={s.design_extra_fee ?? 5000} onChange={(e) => setS({ ...s, design_extra_fee: num(e.target.value) })} />
+        </div>
+        <div>
+          <label className={label}>Bundle: spaces needed</label>
+          <input type="number" className={input} value={s.bundle_min ?? 3} onChange={(e) => setS({ ...s, bundle_min: num(e.target.value) })} />
+        </div>
+        <div>
+          <label className={label}>Bundle discount (%)</label>
+          <input type="number" className={input} value={s.bundle_pct ?? 10} onChange={(e) => setS({ ...s, bundle_pct: num(e.target.value) })} />
+        </div>
+        <div>
+          <label className={label}>₦ per $1 (dollar guide, 0 = hide)</label>
+          <input type="number" className={input} value={s.usd_rate ?? 0} onChange={(e) => setS({ ...s, usd_rate: num(e.target.value) })} />
         </div>
         <label className="flex items-center gap-2 text-sm font-bold pt-5">
           <input type="checkbox" checked={s.booking_open} onChange={(e) => setS({ ...s, booking_open: e.target.checked })} />
