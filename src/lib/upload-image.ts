@@ -59,6 +59,13 @@ export async function shrinkImage(file: File): Promise<File> {
   return new File([blob], `${base}.${type === 'image/webp' ? 'webp' : 'jpg'}`, { type });
 }
 
+// Turns a non-JSON server reply (an HTML error page) into a plain message with the real status and page title.
+export function describeBadReply(status: number, text: string): string {
+  const title = (text.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || '').trim();
+  const firstLine = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return `Server replied ${status}${title ? ` — ${title}` : firstLine ? ` — ${firstLine}` : ''}`;
+}
+
 // Returns the stored image URL, or throws an Error with a plain message.
 export async function uploadAdminImage(file: File, token?: string | null): Promise<string> {
   const small = await shrinkImage(file);
@@ -79,7 +86,7 @@ export async function uploadAdminImage(file: File, token?: string | null): Promi
   } catch {
     if (res.status === 413) throw new Error('This image is too big to upload. Try a smaller copy.');
     if (res.status === 401 || res.status === 403) throw new Error('Your login has expired. Refresh the page and sign in again.');
-    throw new Error(`Upload failed (server error ${res.status}). Please try again.`);
+    throw new Error(`Upload failed. ${describeBadReply(res.status, text)}`);
   }
   if (!res.ok || !d.imageUrl) throw new Error(d.error || 'Upload failed. Try again.');
   if (!/^https:\/\//.test(String(d.imageUrl))) throw new Error('The image could not be stored. Please try again.');
