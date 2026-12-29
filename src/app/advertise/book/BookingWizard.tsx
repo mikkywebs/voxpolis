@@ -36,7 +36,8 @@ const STEPS = ['Ad spaces', 'Audience', 'Sharing', 'Dates', 'Your ad', 'Contact'
 // "Let Voxpolis choose" is a cheaper alternative to picking spaces, so it is offered on its own.
 const SPACES = PLACEMENTS.filter((p) => p.key !== 'any');
 const SHAPE_USE: Record<ImageGroup, string> = {
-  banner: 'header banner',
+  banner: 'header banner on computers',
+  phone_banner: 'header banner on phones, where most readers are',
   wide: 'news grid card',
   tall: 'side banners and stories',
   side: 'side columns',
@@ -157,9 +158,12 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
   // The side columns use a skyscraper if one is uploaded (or asked for with design); otherwise the tall image.
   const sky = hasRail && (f.needs_design ? wantSky : !!images.side);
   const groups = useMemo(() => imageGroupsNeeded(spaces, sky), [spaces, sky]);
+  const hasHeader = spaces.includes('header');
+  // With design we always make the phone banner too, so the header reads well on phones.
+  const designSizes = groups.length + (hasHeader ? 1 : 0);
   const order = useMemo(
-    () => quoteOrder(settings, spaces, section, share, days, { on: f.needs_design, sizes: groups.length }),
-    [settings, spaces, section, share, days, f.needs_design, groups.length],
+    () => quoteOrder(settings, spaces, section, share, days, { on: f.needs_design, sizes: designSizes }),
+    [settings, spaces, section, share, days, f.needs_design, designSizes],
   );
   const usd = usdGuide(order.total, settings.usd_rate || 0);
   const earliest = addDays(tomorrow, f.needs_design ? 1 : 0); // design takes an extra day
@@ -466,7 +470,8 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
             {f.needs_design ? (
               <div className="space-y-4">
                 <p className="text-[14px] text-gray-600 dark:text-gray-300">
-                  We will make {groups.length === 1 ? 'one size' : `${groups.length} sizes`}: {groups.map((g) => `${IMAGE_GROUPS[g].name} (${IMAGE_GROUPS[g].size})`).join(', ')}.
+                  We will make {designSizes === 1 ? 'one size' : `${designSizes} sizes`}:{' '}
+                  {[...groups, ...(hasHeader ? (['phone_banner'] as ImageGroup[]) : [])].map((g) => `${IMAGE_GROUPS[g].name} (${IMAGE_GROUPS[g].size})`).join(', ')}.
                 </p>
                 {hasRail && (
                   <label className="flex items-start gap-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 p-3 cursor-pointer">
@@ -530,6 +535,9 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
                 {groups.map((g) => (
                   <ImageBox key={g} group={g} url={images[g]} busy={uploading === g} onPick={(file) => pickImage(g, file)} />
                 ))}
+                {hasHeader && (
+                  <ImageBox group="phone_banner" url={images.phone_banner} busy={uploading === 'phone_banner'} onPick={(file) => pickImage('phone_banner', file)} optional />
+                )}
                 {hasRail && !groups.includes('side') && (
                   <ImageBox group="side" url={images.side} busy={uploading === 'side'} onPick={(file) => pickImage('side', file)} optional />
                 )}
@@ -646,7 +654,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
                   <dt className="text-gray-700 dark:text-gray-200">
                     Ad design
                     <span className="block text-[12px] text-gray-500">
-                      {groups.length} {groups.length === 1 ? 'size' : 'sizes'}, ready within 24 hours
+                      {designSizes} {designSizes === 1 ? 'size' : 'sizes'}, ready within 24 hours
                     </span>
                   </dt>
                   <dd className="font-bold text-right">{naira(order.designFee)}</dd>

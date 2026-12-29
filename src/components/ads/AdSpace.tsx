@@ -25,6 +25,7 @@ interface PublicAd {
   cta: string;
   url: string;
   image: string | null;
+  mobileImage?: string | null; // header banners: taller phone version
   political: string | null;
 }
 
@@ -115,7 +116,7 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
     // Keep the image's own shape (never crop the advertiser's design). Only very tall images are limited, and then shown whole.
     const shape =
       look === 'banner'
-        ? 'w-full max-w-[728px] mx-auto'
+        ? `w-full mx-auto ${ad.mobileImage ? 'max-w-[400px] sm:max-w-[728px]' : 'max-w-[728px]'}`
         : look === 'card'
           ? 'w-full h-full min-h-[180px] flex items-center justify-center'
           : look === 'inline'
@@ -130,8 +131,17 @@ export function NativeAdCard({ ad, look, preview = false }: { ad: PublicAd; look
     return (
       <aside ref={ref} aria-label="Advertisement" className={`relative font-sans rounded-xl overflow-hidden bg-gray-100 dark:bg-neutral-800 ${shape}`}>
         <a {...link} className="block w-full h-full" title={ad.headline}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ad.image} alt={ad.headline} className={img} loading={look === 'banner' ? 'eager' : 'lazy'} />
+          {look === 'banner' && ad.mobileImage ? (
+            // Phones get the taller phone banner (320 × 100), so it is readable; computers get the wide one.
+            <picture>
+              <source media="(max-width: 639px)" srcSet={ad.mobileImage} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ad.image} alt={ad.headline} className={img} loading="eager" />
+            </picture>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={ad.image} alt={ad.headline} className={img} loading={look === 'banner' ? 'eager' : 'lazy'} />
+          )}
         </a>
         <AdInfoTag ad={ad} />
         {ad.political && (

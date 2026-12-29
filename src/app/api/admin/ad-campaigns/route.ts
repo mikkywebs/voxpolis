@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 }
 
 const FIELDS = [
-  'advertiser_name', 'contact_name', 'contact_email', 'contact_phone', 'headline', 'body_text', 'cta_label', 'target_url', 'image_url',
+  'advertiser_name', 'contact_name', 'contact_email', 'contact_phone', 'headline', 'body_text', 'cta_label', 'target_url', 'image_url', 'mobile_image_url',
   'placement', 'section', 'share', 'start_date', 'end_date', 'price_quoted', 'amount_paid', 'is_political', 'political_sponsor', 'notes',
 ] as const;
 

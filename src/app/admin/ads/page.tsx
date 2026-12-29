@@ -19,6 +19,7 @@ interface Campaign {
   cta_label: string;
   target_url: string;
   image_url?: string | null;
+  mobile_image_url?: string | null;
   placement: Placement;
   section: Section;
   share: 'exclusive' | 'shared';
@@ -304,7 +305,7 @@ Thank you for advertising with Voxpolis.`;
                   <div>
                     {c.headline ? (
                       <NativeAdCard
-                        ad={{ id: c.id!, advertiser: c.advertiser_name, headline: c.headline, text: c.body_text, cta: c.cta_label, url: c.target_url || '#', image: c.image_url || null, political: c.is_political ? c.political_sponsor || c.advertiser_name : null }}
+                        ad={{ id: c.id!, advertiser: c.advertiser_name, headline: c.headline, text: c.body_text, cta: c.cta_label, url: c.target_url || '#', image: c.image_url || null, mobileImage: null, political: c.is_political ? c.political_sponsor || c.advertiser_name : null }}
                         look="card"
                         preview
                       />
@@ -445,11 +446,11 @@ function Editor({
   const days = daysBetween(x.start_date, x.end_date);
   const q = quote(settings, x.placement, x.section, x.share, days);
 
-  const upload = async (file: File) => {
+  const upload = async (file: File, field: 'image_url' | 'mobile_image_url' = 'image_url') => {
     setErr('');
     try {
       const imageUrl = await uploadAdminImage(file, token);
-      set({ image_url: imageUrl });
+      set({ [field]: imageUrl });
     } catch (e: any) {
       setErr(e.message);
     }
@@ -525,6 +526,19 @@ function Editor({
             </div>
             <p className="text-xs text-gray-500 mt-1">{imageAdvice(x.placement)}</p>
           </div>
+          {x.placement === 'header' && (
+            <div>
+              <label className={label}>Phone banner (640 × 200, shown at 320 × 100 on phones)</label>
+              <div className="flex flex-wrap gap-2 items-center">
+                <input className={input + ' flex-1'} placeholder="Optional, but recommended" value={x.mobile_image_url || ''} onChange={(e) => set({ mobile_image_url: e.target.value })} />
+                <label className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm font-bold cursor-pointer">
+                  Upload
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], 'mobile_image_url')} />
+                </label>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">Without it, phones show the wide banner very small.</p>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className={label}>Space</label>
@@ -599,7 +613,7 @@ function Editor({
           {x.headline ? (
             <div className={x.placement === 'rail' ? 'w-[300px] max-w-full' : 'w-full'}>
               <NativeAdCard
-                ad={{ id: 'preview', advertiser: x.advertiser_name || 'Advertiser', headline: x.headline, text: x.body_text, cta: x.cta_label || 'Learn more', url: x.target_url || '#', image: x.image_url || null, political: x.is_political ? x.political_sponsor || x.advertiser_name : null }}
+                ad={{ id: 'preview', advertiser: x.advertiser_name || 'Advertiser', headline: x.headline, text: x.body_text, cta: x.cta_label || 'Learn more', url: x.target_url || '#', image: x.image_url || null, mobileImage: null, political: x.is_political ? x.political_sponsor || x.advertiser_name : null }}
                 look={x.placement === 'rail' ? 'rail' : x.placement === 'header' ? 'banner' : x.placement === 'story_inline' || x.placement === 'story_end' ? 'inline' : 'card'}
                 preview
               />

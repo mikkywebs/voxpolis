@@ -54,7 +54,7 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
     name: 'Header banner',
     where: 'At the top of every story under the menu, and beside the title on the homepage and the Nigeria, Africa and World pages',
     devices: 'Phones and computers',
-    image: { design: '1456 × 180 px', ratio: '728:90 banner', shows: '728 × 90 on computers, full width (about 360 × 45) on phones; other shapes are shown whole, up to 250 px tall' },
+    image: { design: '1456 × 180 px, plus 640 × 200 px for phones (recommended)', ratio: '728:90 and 320:100', shows: '728 × 90 on computers; on phones the 320 × 100 phone banner (without it, the wide banner is shown very small)' },
   },
   {
     key: 'home_side',
@@ -155,9 +155,10 @@ export function naira(n: number) {
 }
 
 /** The image shapes used across the site. Several spaces share one shape, so a multi-space booking needs few images. */
-export type ImageGroup = 'banner' | 'wide' | 'tall' | 'side';
+export type ImageGroup = 'banner' | 'phone_banner' | 'wide' | 'tall' | 'side';
 export const IMAGE_GROUPS: Record<ImageGroup, { name: string; size: string }> = {
   banner: { name: 'Banner', size: '1456 × 180 px' },
+  phone_banner: { name: 'Phone banner', size: '640 × 200 px (320 × 100)' },
   wide: { name: 'Wide card', size: '1200 × 675 px (16:9)' },
   tall: { name: 'Tall', size: '600 × 750 px (4:5)' },
   side: { name: 'Side skyscraper', size: '600 × 1200 px (300 × 600)' },
