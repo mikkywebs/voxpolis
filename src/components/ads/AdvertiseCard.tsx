@@ -59,23 +59,25 @@ export function AdvertiseStrip({ className = '' }: { className?: string }) {
   );
 }
 
-/** Banner-shaped version (728 × 90) for the header space. */
+/** Banner for the header space: 320 × 100 shape on phones (readable), 728 × 90 on bigger screens. */
 export function AdvertiseBanner() {
   return (
     <Link
       href="/advertise/book"
       aria-label="Advertise with Voxpolis: see prices and book your ad"
-      className="group relative mx-auto flex w-full max-w-[728px] aspect-[728/90] items-center gap-4 overflow-hidden rounded-lg bg-gradient-to-r from-[#0f172a] via-[#172554] to-[#1e40af] px-4 sm:px-5 text-white font-sans"
+      className="group relative mx-auto flex w-full max-w-[400px] sm:max-w-[728px] aspect-[320/100] sm:aspect-[728/90] items-center gap-3 sm:gap-4 overflow-hidden rounded-xl sm:rounded-lg bg-gradient-to-r from-[#0f172a] via-[#172554] to-[#1e40af] px-4 sm:px-5 text-white font-sans"
     >
       <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent vx-shine" />
       <span aria-hidden="true" className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-red-600/90" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/voxpolis-logo-dark.png" alt="Voxpolis" width={130} height={37} className="relative hidden sm:block h-auto w-[110px] shrink-0" />
       <span className="relative min-w-0 flex-1 leading-tight">
-        <span className="block text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] text-red-300">Advertise here</span>
-        <span className="block text-[12px] sm:text-[16px] font-extrabold truncate">Reach political readers across Nigeria, Africa and the world</span>
+        <span className="block text-[11px] sm:text-[10px] font-black uppercase tracking-[0.18em] text-red-300">Advertise here</span>
+        <span className="block mt-0.5 text-[16px] sm:text-[16px] font-extrabold leading-snug sm:truncate">
+          Reach political readers across Nigeria, Africa and the world
+        </span>
       </span>
-      <span className="relative shrink-0 rounded-md bg-red-600 px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-[13px] font-black group-hover:bg-red-700">Book →</span>
+      <span className="relative shrink-0 rounded-lg bg-red-600 px-3 sm:px-3.5 py-2 sm:py-1.5 text-[14px] sm:text-[13px] font-black group-hover:bg-red-700">Book →</span>
     </Link>
   );
 }

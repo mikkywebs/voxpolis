@@ -48,6 +48,7 @@ export interface PublicAd {
   cta: string;
   url: string;
   image: string | null;
+  mobileImage: string | null; // header banners only: taller phone version (320 × 100)
   political: string | null;
 }
 
@@ -96,7 +97,7 @@ export async function pickAd(placement: Exclude<Placement, 'any'>, section: Sect
   const [{ data }, settings] = await Promise.all([
     supabaseAdmin
       .from('ad_campaigns')
-      .select('id, advertiser_name, headline, body_text, cta_label, target_url, image_url, placement, section, share, is_political, political_sponsor')
+      .select('id, advertiser_name, headline, body_text, cta_label, target_url, image_url, mobile_image_url, placement, section, share, is_political, political_sponsor')
       .eq('status', 'approved')
       .lte('start_date', d)
       .gte('end_date', d)
@@ -126,6 +127,7 @@ export async function pickAd(placement: Exclude<Placement, 'any'>, section: Sect
     cta: c.cta_label || 'Learn more',
     url: /^https?:\/\//.test(c.target_url || '') ? c.target_url : '',
     image: c.image_url || null,
+    mobileImage: placement === 'header' ? c.mobile_image_url || null : null,
     political: c.is_political ? c.political_sponsor || c.advertiser_name : null,
   };
 }
@@ -151,13 +153,13 @@ export async function cleanupAdFiles() {
   const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
   const pathOf = (u?: string | null) => (u && u.startsWith(base) ? decodeURIComponent(u.slice(base.length)) : null);
 
-  const { data: rows } = await supabaseAdmin.from('ad_campaigns').select('id, image_url, design_files, status, end_date, updated_at').limit(2000);
+  const { data: rows } = await supabaseAdmin.from('ad_campaigns').select('id, image_url, mobile_image_url, design_files, status, end_date, updated_at').limit(2000);
   const cutoff = new Date(Date.now() - 30 * 86400_000).toISOString();
   const keep = new Set<string>();
   const remove = new Set<string>();
   const clearIds: string[] = [];
   for (const r of rows || []) {
-    const files = [pathOf(r.image_url), ...((r.design_files as string[]) || []).map(pathOf)].filter(Boolean) as string[];
+    const files = [pathOf(r.image_url), pathOf((r as any).mobile_image_url), ...((r.design_files as string[]) || []).map(pathOf)].filter(Boolean) as string[];
     const finished = (r.status === 'ended' && `${r.end_date}T00:00:00Z` < cutoff) || (r.status === 'rejected' && String(r.updated_at) < cutoff);
     const own = files.filter((f) => f.startsWith(`${PREFIX}/`)); // never touch story photos or admin uploads
     if (finished && own.length) {
@@ -177,6 +179,6 @@ export async function cleanupAdFiles() {
   if (!remove.size) return { removed: 0 };
   const paths = Array.from(remove);
   for (let i = 0; i < paths.length; i += 100) await supabaseAdmin.storage.from(BUCKET).remove(paths.slice(i, i + 100));
-  if (clearIds.length) await supabaseAdmin.from('ad_campaigns').update({ image_url: null, design_files: [] }).in('id', clearIds);
+  if (clearIds.length) await supabaseAdmin.from('ad_campaigns').update({ image_url: null, mobile_image_url: null, design_files: [] }).in('id', clearIds);
   return { removed: paths.length };
 }
