@@ -21,6 +21,10 @@ import {
 } from '@/lib/ads/pricing';
 import { uploadAdImage } from '@/lib/upload-image';
 
+/** The design brief can be up to this many words. */
+const BRIEF_WORDS = 300;
+const wordCount = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+
 const input =
   'w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-4 py-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-blue-600';
 const label = 'block text-sm font-bold mb-1.5';
@@ -195,6 +199,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
       if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(f.target_url)) return 'Enter the link people go to when they tap your ad (it starts with https://).';
       if (f.needs_design) {
         if (f.design_brief.trim().length < 20) return 'Describe the ad you want us to design (a few sentences).';
+        if (wordCount(f.design_brief) > BRIEF_WORDS) return `Please keep your description to ${BRIEF_WORDS} words or fewer.`;
       } else {
         const missing = groups.filter((g) => !images[g]);
         if (missing.length) return `Upload your ${missing.map((g) => IMAGE_GROUPS[g].name.toLowerCase()).join(' and ')} image.`;
@@ -488,12 +493,16 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
                   </label>
                   <textarea
                     id="brief"
-                    rows={4}
+                    rows={7}
                     className={input}
                     placeholder="Your message, offer or call to action, and anything that must appear (phone number, website, slogan)."
                     value={f.design_brief}
                     onChange={(e) => set({ design_brief: e.target.value })}
+                    aria-describedby="brief-count"
                   />
+                  <p id="brief-count" className={`mt-1 text-right text-[13px] font-bold ${wordCount(f.design_brief) > BRIEF_WORDS ? 'text-red-600' : 'text-gray-500'}`}>
+                    {wordCount(f.design_brief)} / {BRIEF_WORDS} words
+                  </p>
                 </div>
                 <div>
                   <label className={label} htmlFor="colours">
@@ -502,7 +511,8 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
                   <input id="colours" className={input} placeholder="e.g. green and white, or #1ed400" value={f.design_colours} onChange={(e) => set({ design_colours: e.target.value })} />
                 </div>
                 <div>
-                  <span className={label}>Your logo and any sample ads (up to 3 images)</span>
+                  <span className={label}>Your logo or sample pictures (optional, up to 3)</span>
+                  <p className="-mt-1 mb-2 text-[13px] text-gray-600 dark:text-gray-300">No pictures? No problem. We can design from your description alone.</p>
                   <div className="flex flex-wrap gap-3">
                     {f.design_files.map((u, i) => (
                       <span key={u} className="relative">

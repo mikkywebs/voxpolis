@@ -57,7 +57,8 @@ export async function POST(req: NextRequest) {
     if (missing.length) return NextResponse.json({ error: 'Please upload an image for each ad shape.' }, { status: 400 });
   }
   const designFiles: string[] = needsDesign && Array.isArray(b?.design_files) ? b.design_files.filter(ownFile).slice(0, 3) : [];
-  const designBrief = needsDesign ? text(b?.design_brief, 2000) : '';
+  // Up to 300 words (about 2,500 characters with the colours line).
+  const designBrief = needsDesign ? text(b?.design_brief, 3000) : '';
   if (needsDesign && designBrief.length < 20) return NextResponse.json({ error: 'Please describe the ad you want us to design (a few sentences).' }, { status: 400 });
 
   const earliest = new Date(Date.now() + (needsDesign ? 2 : 1) * 86400_000).toISOString().slice(0, 10);
