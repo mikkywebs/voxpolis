@@ -183,7 +183,7 @@ export default function BentoFeedLayout({
             />
           </div>
         ) : (
-          <div className="flex flex-col lg:flex-row items-start gap-6 relative">
+          <div className="flex flex-col lg:flex-row lg:items-start gap-6 relative">
             {/* Desktop Left Rail (~280px-300px): STATIC / STICKY in view even when scrolling */}
             {/* Left column: scrolls with the page; only the ad at its bottom stays in view (sticky). */}
             <div className="hidden lg:block shrink-0 self-stretch w-[280px] xl:w-[300px]">
@@ -191,7 +191,7 @@ export default function BentoFeedLayout({
             </div>
 
             {/* Main Bento Feed Grid */}
-            <div className="flex-1 space-y-6 min-w-0">
+            <div className="w-full lg:w-auto flex-1 space-y-6 min-w-0">
               {/* Row 1: Hero Popularity Slider (2 cols) + Adjacent Story Card (1 col) */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 <HeroPopularitySlider
@@ -259,7 +259,7 @@ export default function BentoFeedLayout({
 
                   {/* Definite Pagination Controls: Prev, Next, and Page Numbers */}
                   {totalPages > 1 && (
-                    <div className="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-neutral-800">
+                    <div className="flex items-center justify-between gap-2 pt-6 border-t border-gray-200 dark:border-neutral-800">
                       <button
                         type="button"
                         onClick={() => handlePageChange(currentPage - 1)}
@@ -274,10 +274,23 @@ export default function BentoFeedLayout({
                         <span>Previous</span>
                       </button>
 
-                      <div className="flex items-center gap-1.5 text-xs font-semibold">
+                      {/* Phones: short "Page 2 of 9" so the row never runs off the screen. */}
+                      <span className="sm:hidden text-xs font-bold text-gray-600 dark:text-neutral-400">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold">
                         {Array.from({ length: totalPages }).map((_, idx) => {
                           const pageNum = idx + 1;
                           const isActive = pageNum === currentPage;
+                          // Show the first, last and nearby pages; "…" for the rest.
+                          const near = pageNum === 1 || pageNum === totalPages || Math.abs(pageNum - currentPage) <= 2;
+                          if (!near) {
+                            return Math.abs(pageNum - currentPage) === 3 ? (
+                              <span key={pageNum} className="px-1 text-gray-400">
+                                …
+                              </span>
+                            ) : null;
+                          }
                           return (
                             <button
                               key={pageNum}
