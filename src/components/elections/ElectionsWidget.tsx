@@ -38,6 +38,7 @@ export default function ElectionsWidget({ section = 'NG', limit = 6 }: { section
   const [live, setLive] = useState<Live | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
   const [tab, setTab] = useState('');
+  const [q, setQ] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -59,7 +60,10 @@ export default function ElectionsWidget({ section = 'NG', limit = 6 }: { section
   }, [section]);
 
   if (items === null) return <div className="rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 h-64 animate-pulse" aria-hidden="true" />;
-  const list = items.filter((e) => !tab || e.section === tab).slice(0, limit);
+  const term = q.trim().toLowerCase();
+  const list = items.filter((e) => (!tab || e.section === tab) && (!term || e.country.toLowerCase().includes(term)));
+  // Roughly `limit` rows tall; the rest scroll inside the box.
+  const boxHeight = `${Math.max(3, limit) * 4.25}rem`;
   if (!live && items.length === 0) return null;
 
   return (
@@ -92,7 +96,18 @@ export default function ElectionsWidget({ section = 'NG', limit = 6 }: { section
       )}
 
       <div className="p-4 space-y-3">
-        <h2 className="text-xs font-black uppercase tracking-wider text-gray-500">Upcoming elections</h2>
+        <h2 className="flex items-baseline justify-between text-xs font-black uppercase tracking-wider text-gray-500">
+          Upcoming elections
+          <span className="font-bold normal-case tracking-normal text-[11px] text-gray-400">{items.length} countries</span>
+        </h2>
+        <input
+          type="search"
+          value={q}
+          onChange={(ev) => setQ(ev.target.value)}
+          placeholder="Search a country…"
+          aria-label="Search elections by country"
+          className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-neutral-700 bg-gray-50 dark:bg-neutral-800 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
         <div className="flex gap-1" role="tablist" aria-label="Filter elections">
           {TABS.map(([v, l]) => (
             <button
@@ -108,11 +123,11 @@ export default function ElectionsWidget({ section = 'NG', limit = 6 }: { section
           ))}
         </div>
         {list.length === 0 ? (
-          <p className="text-sm text-gray-500">No upcoming elections listed here yet.</p>
+          <p className="text-sm text-gray-500">{term ? `No upcoming election found for “${q.trim()}”.` : 'No upcoming elections listed here yet.'}</p>
         ) : (
-          <ul className="divide-y divide-gray-100 dark:divide-neutral-800">
+          <ul className="divide-y divide-gray-100 dark:divide-neutral-800 overflow-y-auto overscroll-contain pr-1 -mr-1" style={{ maxHeight: boxHeight }}>
             {list.map((e) => (
-              <li key={e.id} className="py-2.5 first:pt-0">
+              <li key={e.id} className="py-2.5 first:pt-0 last:pb-0">
                 <Link href={e.results ? `/elections/${e.results}` : e.page || `/elections#${e.id}`} className="group block">
                   <span className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
