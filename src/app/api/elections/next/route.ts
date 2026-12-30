@@ -34,7 +34,26 @@ export async function GET(req: NextRequest) {
   // Calendar for the side widget: next upcoming elections across all sections (the widget filters by tab).
   const slugOf = new Map<string, string>();
   races.forEach((r) => !slugOf.has(r.electionId) && slugOf.set(r.electionId, r.slug));
-  const upcoming = all.concat(elections.filter((e) => e.status === 'upcoming' && !e.election_date)).slice(0, 24).map((e) => ({
+  // One main national election per country: presidential/general first, then parliament.
+  // Governorship, local, council and similar votes are left to the full tracker.
+  const rank = (t: string) => {
+    if (/presiden|general/i.test(t)) return 2;
+    if (/governor|local|council|mayor|state house|by-?election/i.test(t)) return 0;
+    if (/parliament|legislat|national assembly|federal|riigikogu|congress|senate/i.test(t)) return 1;
+    return 0;
+  };
+  const best = new Map<string, (typeof elections)[number]>();
+  for (const e of all.concat(elections.filter((x) => x.status === 'upcoming' && !x.election_date))) {
+    const r = rank(e.election_type || '');
+    if (!r) continue;
+    const cur = best.get(e.country);
+    if (!cur || r > rank(cur.election_type || '')) best.set(e.country, e);
+  }
+  const upcoming = Array.from(best.values()).sort((a, b) => {
+    if (!a.election_date) return 1;
+    if (!b.election_date) return -1;
+    return a.election_date.localeCompare(b.election_date);
+  }).map((e) => ({
     id: e.id,
     country: e.country,
     section: e.section,
