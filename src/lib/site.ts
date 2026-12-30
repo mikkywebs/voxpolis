@@ -12,7 +12,8 @@ export const SOCIAL = {
 };
 export const SITE_DESCRIPTION =
   'Voxpolis explains the day’s political news from Nigeria, Africa and the world in clear, original reporting: what happened, why it matters, and what comes next.';
-export const DEFAULT_OG_IMAGE = '/breaking-news-banner.png';
+/** Link preview picture when a page has no photo of its own: the Voxpolis logo and name on white (1200×630). */
+export const DEFAULT_OG_IMAGE = '/voxpolis-share.png';
 
 export function absoluteUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;

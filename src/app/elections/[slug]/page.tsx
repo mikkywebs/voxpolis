@@ -6,6 +6,7 @@ import Footer from '@/components/layout/Footer';
 import Scoreboard from '@/components/elections/Scoreboard';
 import { getRaceSummary, publishedRaceSummaries } from '@/lib/election-results';
 import { getCountryPage, storiesForWords } from '@/lib/elections';
+import { DEFAULT_OG_IMAGE } from '@/lib/site';
 import CountryElections from '@/components/elections/CountryElections';
 import ElectionPageFrame, { EndAd, InContentAd } from '@/components/elections/ElectionPageFrame';
 
@@ -25,7 +26,14 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     const next = c.elections.find((e) => e.status === 'upcoming');
     const title = `${c.country.name} elections 2027: dates, candidates and results`;
     const desc = `${c.country.name} elections in 2027${next ? `: ${next.election_type}, ${next.election_date || next.date_note || 'date to be confirmed'}` : ''}. Dates, candidates, polls, official sources and Voxpolis coverage.`;
-    return { title, description: desc.slice(0, 158), alternates: { canonical: `/elections/${c.country.slug}` }, openGraph: { title, description: desc.slice(0, 158), url: `/elections/${c.country.slug}` } };
+    return {
+      title,
+      description: desc.slice(0, 158),
+      alternates: { canonical: `/elections/${c.country.slug}` },
+      // Short pages (no write-up yet) stay out of Google until you switch on the full page for that country.
+      robots: c.country.full_page ? undefined : { index: false, follow: true },
+      openGraph: { title, description: desc.slice(0, 158), url: `/elections/${c.country.slug}`, images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }] },
+    };
   }
   const what = s.status === 'final' ? 'Final results' : s.status === 'counting' ? 'Live results' : 'Results';
   const desc =
@@ -36,7 +44,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     title: `${s.name}: ${what}`,
     description: desc.slice(0, 158),
     alternates: { canonical: `/elections/${s.slug}` },
-    openGraph: { title: `${s.name}: ${what}`, description: desc.slice(0, 158), url: `/elections/${s.slug}` },
+    openGraph: { title: `${s.name}: ${what}`, description: desc.slice(0, 158), url: `/elections/${s.slug}`, images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }] },
   };
 }
 

@@ -18,6 +18,7 @@ const TABS: [string, string][] = [
  */
 export default function TrackerFilter() {
   const [tab, setTab] = useState('');
+  const [q, setQ] = useState('');
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -29,7 +30,9 @@ export default function TrackerFilter() {
   useEffect(() => {
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-region]'));
     cards.forEach((el) => {
-      const show = !tab || (tab === 'nigeria' ? el.dataset.country === 'nigeria' : el.dataset.region === tab);
+      const term = q.trim().toLowerCase();
+      const inTab = !tab || (tab === 'nigeria' ? el.dataset.country === 'nigeria' : el.dataset.region === tab);
+      const show = inTab && (!term || (el.dataset.name || '').includes(term));
       el.hidden = !show;
     });
     document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => {
@@ -42,10 +45,19 @@ export default function TrackerFilter() {
     if (tab) url.searchParams.set('region', tab);
     else url.searchParams.delete('region');
     window.history.replaceState(null, '', url.toString());
-  }, [tab]);
+  }, [tab, q]);
 
   return (
-    <nav aria-label="Filter by region" className="flex flex-wrap gap-2 pt-1">
+    <div className="space-y-3 pt-1">
+    <input
+      type="search"
+      value={q}
+      onChange={(ev) => setQ(ev.target.value)}
+      placeholder="Search a country…"
+      aria-label="Search elections by country"
+      className="w-full sm:max-w-sm px-4 py-2 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-base text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    />
+    <nav aria-label="Filter by region" className="flex flex-wrap gap-2">
       {TABS.map(([v, l]) => (
         <button
           key={l}
@@ -58,5 +70,6 @@ export default function TrackerFilter() {
         </button>
       ))}
     </nav>
+    </div>
   );
 }

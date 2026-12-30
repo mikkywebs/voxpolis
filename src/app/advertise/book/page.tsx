@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   title: 'Book your ad · Voxpolis',
   description: 'Choose your ad space on Voxpolis, see the exact price and pay securely online.',
   alternates: { canonical: '/advertise/book' },
-  robots: { index: false, follow: true },
 };
 
 export default async function BookAdPage() {
