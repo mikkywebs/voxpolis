@@ -199,11 +199,11 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-gray-200 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Branding Logo, About Link & Greeting */}
-        <div className="flex items-center gap-3 shrink-0">
-          <Link href="/" className="flex items-center gap-2 group">
-            <SiteLogo variant="full" className="h-8 sm:h-9 w-auto" />
+        <div className="flex items-center gap-3 min-w-0">
+          <Link href="/" className="flex items-center gap-2 group shrink-0">
+            <SiteLogo variant="full" className="h-7 min-[380px]:h-8 sm:h-9 w-auto" />
           </Link>
           <nav className="hidden md:flex items-center gap-3 border-l border-gray-200 dark:border-gray-700 pl-3 py-1 text-xs font-semibold">
             <Link href="/about" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition">
@@ -215,7 +215,7 @@ export default function Header({
         </div>
 
         {/* Right: Weather Chip, Regional Country Switcher Dropdown, Language Toggle, Theme & User */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* Weather Chip (Controlled width so it never crowds header elements) */}
           {weather && (
             <div className="hidden sm:flex items-center gap-1.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-xs font-semibold px-2.5 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 shadow-sm shrink-0">
@@ -410,7 +410,7 @@ export default function Header({
                 href="/login"
                 className="sm:hidden text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-2.5 py-1.5 rounded-lg shadow-sm transition whitespace-nowrap"
               >
-                Sign In / Up
+                Sign in
               </Link>
             </div>
           )}
