@@ -8,7 +8,7 @@ const supabaseAdmin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL || '', p
   auth: { autoRefreshToken: false, persistSession: false },
   global: { fetch: (input: any, init?: any) => fetch(input, { ...init, cache: 'no-store' }) },
 });
-import { AdSettings, DEFAULT_AD_SETTINGS, Placement, Section } from './pricing';
+import { AdSettings, DEFAULT_AD_SETTINGS, Placement, Section, isBanner } from './pricing';
 
 export interface AdCampaign {
   id: string;
@@ -101,7 +101,7 @@ export async function pickAd(placement: Exclude<Placement, 'any'>, section: Sect
       .eq('status', 'approved')
       .lte('start_date', d)
       .gte('end_date', d)
-      .in('placement', placement === 'header' ? ['header'] : [placement, 'any']) // the banner needs a banner-shaped image
+      .in('placement', isBanner(placement) ? [placement] : [placement, 'any']) // banners need a banner-shaped image
       .in('section', [section, 'ALL'])
       .limit(50),
     getAdSettings(),
@@ -127,7 +127,7 @@ export async function pickAd(placement: Exclude<Placement, 'any'>, section: Sect
     cta: c.cta_label || 'Learn more',
     url: /^https?:\/\//.test(c.target_url || '') ? c.target_url : '',
     image: c.image_url || null,
-    mobileImage: placement === 'header' ? c.mobile_image_url || null : null,
+    mobileImage: isBanner(placement) ? c.mobile_image_url || null : null,
     political: c.is_political ? c.political_sponsor || c.advertiser_name : null,
   };
 }

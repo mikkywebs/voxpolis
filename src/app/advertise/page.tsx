@@ -18,6 +18,15 @@ function Preview({ kind }: { kind: string }) {
   // Small drawings of where each space appears (grey = stories, amber = your ad).
   const story = 'bg-gray-200 dark:bg-gray-700 rounded';
   const ad = 'bg-amber-300/80 dark:bg-amber-600/70 rounded';
+  if (kind === 'feed_banner')
+    return (
+      <div className="space-y-1.5 w-full">
+        <div className={`${story} h-1.5 w-full`} />
+        <div className={`${story} h-1.5 w-11/12`} />
+        <div className={`${story} h-1.5 w-full`} />
+        <div className={`${ad} h-3 w-10/12 mx-auto`} />
+      </div>
+    );
   if (kind === 'header')
     return (
       <div className="space-y-1.5 w-full">

@@ -36,7 +36,8 @@ const ADSENSE_UNIT: Record<Group, string> = {
   IN_ARTICLE: (process.env.NEXT_PUBLIC_ADSENSE_SLOT_IN_ARTICLE || '').trim(),
   SKYSCRAPER: (process.env.NEXT_PUBLIC_ADSENSE_SLOT_SKYSCRAPER || '').trim(),
 };
-const MONETAG_SRC = (process.env.NEXT_PUBLIC_MONETAG_BANNER_SRC || '').trim();
+// Same name as in config/ads.ts (NEXT_PUBLIC_MONETAG_SRC); the older BANNER_SRC name still works.
+const MONETAG_SRC = (process.env.NEXT_PUBLIC_MONETAG_BANNER_SRC || process.env.NEXT_PUBLIC_MONETAG_SRC || '').trim();
 const MONETAG_ZONE: Record<Group, string> = {
   SIDEBAR: (process.env.NEXT_PUBLIC_MONETAG_ZONE_SIDEBAR || '').trim(),
   IN_ARTICLE: (process.env.NEXT_PUBLIC_MONETAG_ZONE_IN_ARTICLE || '').trim(),

@@ -3,7 +3,10 @@
  * the booking form and the admin ads manager, so the price is always calculated the same way.
  */
 
-export type Placement = 'any' | 'header' | 'home_side' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
+export type Placement = 'any' | 'header' | 'feed_banner' | 'home_side' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
+
+/** Spaces that show a wide banner (1456 × 180, plus the phone banner). */
+export const isBanner = (p: string) => p === 'header' || p === 'feed_banner';
 export type Section = 'ALL' | 'NG' | 'AFRICA' | 'WORLD';
 export type Share = 'exclusive' | 'shared';
 
@@ -25,7 +28,7 @@ export interface AdSettings {
 
 export const DEFAULT_AD_SETTINGS: AdSettings = {
   currency: 'NGN',
-  daily: { header: 5000, home_side: 6000, rail: 3000, grid_card: 5000, story_inline: 6000, story_end: 4000, any: 2500 },
+  daily: { header: 5000, feed_banner: 3500, home_side: 6000, rail: 3000, grid_card: 5000, story_inline: 6000, story_end: 4000, any: 2500 },
   section_factor: { ALL: 1, NG: 0.8, AFRICA: 0.5, WORLD: 0.5 },
   shared_factor: 0.4,
   discounts: [
@@ -55,6 +58,13 @@ export const PLACEMENTS: { key: Placement; name: string; where: string; devices:
     where: 'At the top of every story under the menu, and beside the title on the homepage and the Nigeria, Africa and World pages',
     devices: 'Phones and computers',
     image: { design: '1456 × 180 px, plus 640 × 200 px for phones (recommended)', ratio: '728:90 and 320:100', shows: '728 × 90 on computers; on phones the 320 × 100 phone banner (without it, the wide banner is shown very small)' },
+  },
+  {
+    key: 'feed_banner',
+    name: 'Lower banner',
+    where: 'Under the news on the homepage and the Nigeria, Africa and World pages, after readers scroll through the stories',
+    devices: 'Phones and computers',
+    image: { design: '1456 × 180 px, plus 640 × 200 px for phones (recommended)', ratio: '728:90 and 320:100', shows: '728 × 90 on computers; on phones the 320 × 100 phone banner (the same images as the header banner)' },
   },
   {
     key: 'home_side',
@@ -165,7 +175,7 @@ export const IMAGE_GROUPS: Record<ImageGroup, { name: string; size: string }> = 
 };
 /** Which image a space uses. The side columns use the skyscraper when there is one, otherwise the tall image. */
 export function imageGroupFor(p: Placement, hasSkyscraper: boolean): ImageGroup {
-  if (p === 'header') return 'banner';
+  if (isBanner(p)) return 'banner';
   if (p === 'grid_card') return 'wide';
   if (p === 'rail') return hasSkyscraper ? 'side' : 'tall';
   return 'tall';

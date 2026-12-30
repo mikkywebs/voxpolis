@@ -12,6 +12,7 @@ import {
   Section,
   Share,
   imageGroupsNeeded,
+  isBanner,
   naira,
   placementName,
   quote,
@@ -162,7 +163,7 @@ export default function BookingWizard({ settings, online }: { settings: AdSettin
   // The side columns use a skyscraper if one is uploaded (or asked for with design); otherwise the tall image.
   const sky = hasRail && (f.needs_design ? wantSky : !!images.side);
   const groups = useMemo(() => imageGroupsNeeded(spaces, sky), [spaces, sky]);
-  const hasHeader = spaces.includes('header');
+  const hasHeader = spaces.some(isBanner);
   // With design we always make the phone banner too, so the header reads well on phones.
   const designSizes = groups.length + (hasHeader ? 1 : 0);
   const order = useMemo(
