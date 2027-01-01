@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { webhookIsGenuine } from '@/lib/paystack';
 import { confirmAdPayment } from '@/lib/ads/payments';
+import { BOOK, confirmBookPayment } from '@/lib/book';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,11 @@ export async function POST(req: NextRequest) {
   } catch {}
   if (event?.event === 'charge.success' && event?.data?.reference) {
     try {
-      await confirmAdPayment(String(event.data.reference));
+      const ref = String(event.data.reference);
+      // Book orders and ad bookings share one Paystack account; the reference says which is which.
+      // Both confirmations re-check with Paystack and only ever mark an order paid once, so repeated events are harmless.
+      if (ref.startsWith(BOOK.refPrefix)) await confirmBookPayment(ref);
+      else await confirmAdPayment(ref);
     } catch (e: any) {
       console.error('paystack webhook confirm failed', e?.message);
     }

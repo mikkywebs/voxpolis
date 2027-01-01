@@ -709,6 +709,10 @@ export default function AdminDashboardPage() {
                   Ads manager
                   <span className="block text-[11px] font-semibold text-gray-400 mt-1">Bookings, prices, reports</span>
                 </Link>
+                <Link href="/admin/book" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-emerald-500 p-4 font-black text-white text-sm">
+                  Book store
+                  <span className="block text-[11px] font-semibold text-gray-400 mt-1">Sales switch, orders, links</span>
+                </Link>
                 <Link href="/admin/results" className="rounded-2xl bg-slate-900 border border-gray-800 hover:border-red-500 p-4 font-black text-white text-sm">
                   Election results
                   <span className="block text-[11px] font-semibold text-gray-400 mt-1">Live scoreboard entry</span>

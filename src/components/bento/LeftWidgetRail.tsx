@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { CountryConfig } from '@/config/countries';
 import { AqiLevel, WeatherData } from '@/lib/weather';
 import { ArticleData } from '@/lib/news';
+import BookRailCard from '@/components/book/BookRailCard';
 import ReaderPoll, { ReaderPollData } from '@/components/poll/ReaderPoll';
 import AdSpace from '@/components/ads/AdSpace';
 import ElectionsWidget from '@/components/elections/ElectionsWidget';
@@ -350,6 +351,9 @@ export default function LeftWidgetRail({
 
       {/* Elections: live results while counting, then the upcoming calendar with tabs */}
       <ElectionsWidget section={country.code} limit={5} />
+
+      {/* Voxpolis's book (only while it is on sale) */}
+      <BookRailCard />
 
       {/* Widget 4: WhatsApp channel */}
       {whatsappBox}

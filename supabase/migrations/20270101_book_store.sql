@@ -1,0 +1,1 @@
+-- See applied migration "book_store": book_settings, book_orders, book_links, book_use_link(), private bucket book-files.

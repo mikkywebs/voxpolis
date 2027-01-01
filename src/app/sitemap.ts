@@ -19,7 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: 'hourly', priority: 1 },
     { url: `${SITE_URL}/elections`, changeFrequency: 'daily', priority: 0.8 },
-    ...['about', 'contact', 'advertise', 'corrections', 'privacy', 'terms'].map((p) => ({
+    { url: `${SITE_URL}/africa-minerals`, changeFrequency: 'weekly', priority: 0.8 },
+    ...['about', 'contact', 'advertise', 'corrections', 'privacy', 'terms', 'refunds'].map((p) => ({
       url: `${SITE_URL}/${p}`,
       changeFrequency: 'monthly' as const,
       priority: 0.3,
