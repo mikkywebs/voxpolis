@@ -59,6 +59,9 @@ export default function Footer() {
           <Link href="/contact" className="hover:text-blue-400 transition">
             Contact Us
           </Link>
+          <Link href="/africa-minerals" className="hover:text-blue-400 transition">
+            Africa Minerals Guide
+          </Link>
           <Link href="/advertise" className="hover:text-blue-400 transition">
             Advertise
           </Link>
@@ -67,6 +70,9 @@ export default function Footer() {
           </Link>
           <Link href="/terms" className="hover:text-blue-400 transition">
             Terms of Service
+          </Link>
+          <Link href="/refunds" className="hover:text-blue-400 transition">
+            Refunds
           </Link>
         </nav>
 

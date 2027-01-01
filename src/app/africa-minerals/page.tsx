@@ -1,0 +1,387 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import ArticleChrome from '@/components/article/ArticleChrome';
+import Footer from '@/components/layout/Footer';
+import BuyBox from '@/components/book/BuyBox';
+import { BOOK, getBookSettings, naira, salesAllowed } from '@/lib/book';
+import { SITE_URL } from '@/lib/site';
+
+export const revalidate = 3600;
+
+const TITLE = 'The New Scramble for Africa: US, China and Critical Minerals (PDF)';
+const DESC =
+  "Who is buying Africa's minerals? A 43-page 2027 guide to cobalt, copper, lithium and rare earths, the US-China rivalry, export bans, country profiles and deals.";
+
+export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESC,
+  alternates: { canonical: BOOK.slug },
+  keywords: [
+    'critical minerals Africa',
+    'Africa minerals US China',
+    'new scramble for Africa',
+    'DRC cobalt export ban',
+    'Zimbabwe lithium export ban',
+    'lithium in Nigeria',
+    'rare earths Africa',
+    'Lobito Corridor',
+    'DRC US minerals deal',
+    'African countries with lithium',
+  ],
+  openGraph: {
+    type: 'website',
+    url: BOOK.slug,
+    title: "Who Is Buying Africa's Future? | The New Scramble for Africa (PDF)",
+    description: DESC,
+    images: [{ url: BOOK.shareImage, width: 1200, height: 630, alt: 'The New Scramble for Africa, a Voxpolis guide' }],
+  },
+  twitter: { card: 'summary_large_image', title: "Who Is Buying Africa's Future?", description: DESC, images: [BOOK.shareImage] },
+};
+
+const INSIDE = [
+  ['Which African countries hold which minerals', 'Cobalt, copper, lithium, manganese, graphite, rare earths, platinum, bauxite, uranium and gold, with Africa’s share of world supply.'],
+  ['Major deals involving the US, China, Europe and the Gulf', 'The DRC–US partnership, the Orion–Glencore deal, China’s zero tariffs, the EU’s strategic projects and the UAE’s copper bets.'],
+  ['Country profiles, and who gains and who loses', '20 countries from the DR Congo, Zambia and Zimbabwe to Nigeria, Guinea, Ghana, Namibia, Malawi and Angola, each with what to watch in 2027.'],
+  ['Scenarios for 2027 to 2030', 'Four ways the race could go, with the signs to watch for each.'],
+  ['A chart, tables, a timeline, a deal checklist and sources', 'A ten-question checklist to judge any mineral deal, a 2027 watch calendar, companies to know, a glossary and 60 linked sources.'],
+];
+
+const FOR = [
+  ['Students', 'A clear starting point for essays, projects and dissertations, with sources you can cite.'],
+  ['Researchers', 'Country-by-country facts, policy tables and a timeline in one place, current to 1 January 2027.'],
+  ['Journalists', 'Background for stories on mining, trade and diplomacy, plus questions to ask about any deal.'],
+  ['Investors', 'The political and policy picture behind African mining, country by country. Not investment advice.'],
+  ['Policy readers', 'What export bans, state stakes and corridors are achieving, and where they fail.'],
+];
+
+/** Free answers to the questions people search for, each pointing to the chapter that goes deeper. */
+const ANSWERS: { q: string; a: string; ch: string }[] = [
+  {
+    q: 'What are Africa’s critical minerals?',
+    a: 'Critical minerals are materials an economy badly needs and could struggle to replace. Africa supplies several in large amounts: cobalt and copper from the DR Congo and Zambia, platinum and manganese from South Africa, bauxite from Guinea, lithium from Zimbabwe, Mali and Nigeria, graphite from Mozambique, Madagascar and Tanzania, and uranium from Namibia and Niger.',
+    ch: 'Chapters 2 and 3',
+  },
+  {
+    q: 'Which African country produces the most cobalt?',
+    a: 'The Democratic Republic of the Congo, by far. It mined about 73% of the world’s cobalt in 2025, mostly alongside copper in Haut-Katanga and Lualaba. Most of it is refined in China.',
+    ch: 'Chapter 4: DR Congo',
+  },
+  {
+    q: 'Why did the DRC ban cobalt exports?',
+    a: 'To support prices. The DRC halted cobalt exports in February 2025, switched to quotas of 96,600 tonnes a year, then announced a new halt from 30 November 2026 after prices fell by about 40% between July and November. It plans to review the halt after four months.',
+    ch: 'Chapters 4 and 6',
+  },
+  {
+    q: 'Which African countries have lithium?',
+    a: 'Zimbabwe is Africa’s leading producer. Mali (Goulamina) and Nigeria (Nasarawa and other states) are producing, Ghana approved its first lithium mine at Ewoyaa in 2026, and Namibia and the DR Congo (Manono) have major projects.',
+    ch: 'Chapter 3: Lithium',
+  },
+  {
+    q: 'Is there lithium in Nigeria?',
+    a: 'Yes. In July 2026 Nigeria opened a US$250 million Chinese-built lithium processing plant in Nasarawa State that can handle about 6,000 tonnes of ore a day. The government says licences now go only to investors who process minerals inside Nigeria.',
+    ch: 'Chapter 4: Nigeria',
+  },
+  {
+    q: 'What is Zimbabwe’s lithium export ban?',
+    a: 'Zimbabwe banned raw lithium ore exports in 2022 and set a ban on lithium concentrate exports from 1 January 2027, so that only processed lithium sulphate may leave the country. Producers asked for a nine-month delay; in December 2026 the government said the ban still stood.',
+    ch: 'Chapter 4: Zimbabwe',
+  },
+  {
+    q: 'Where are rare earths found in Africa?',
+    a: 'Malawi became a producer when Kangankunde made its first concentrate in December 2026. Angola (Longonjo), Tanzania (Ngualla), South Africa (Phalaborwa) and Namibia (Lofdal) have advanced projects. Benchmark Mineral Intelligence estimates Africa could supply about 9% of world rare earths by 2029.',
+    ch: 'Chapter 3: Rare earths',
+  },
+  {
+    q: 'What is the DRC–US minerals deal?',
+    a: 'A Strategic Partnership Agreement signed on 4 December 2025. It gives US companies a right of first offer on a list of strategic mining assets and on minerals marketed for export, alongside a US-brokered peace deal between the DRC and Rwanda. DRC lawyers challenged it in court.',
+    ch: 'Chapters 4, 5 and 7',
+  },
+  {
+    q: 'What is the Lobito Corridor?',
+    a: 'A US- and EU-backed rail route from the Copperbelt of the DRC and Zambia to Angola’s Atlantic port of Lobito. Angola’s line closed a US$753 million financing in July 2026, and a new railway of about 830 km into Zambia is working towards financial close by the end of 2027.',
+    ch: 'Chapter 8',
+  },
+  {
+    q: 'How is China involved in African mining?',
+    a: 'Chinese companies have invested in African mines since the 1990s and lead in refining most battery minerals. From 1 May 2026 China also removed tariffs on imports from all 53 African countries with which it has diplomatic relations.',
+    ch: 'Chapter 5',
+  },
+  {
+    q: 'Which African countries have banned raw mineral exports?',
+    a: 'At least 14 African countries restrict raw exports in some way. Examples include the DR Congo (cobalt, concentrates), Zimbabwe (lithium), Namibia (lithium, rare earths and others), Malawi (raw minerals), Guinea (unrefined gold), with Gabon (manganese, 2029) and Ghana (raw ore, 2030) to follow.',
+    ch: 'Chapter 6',
+  },
+];
+
+const HOLDS = [
+  ['DR Congo', 'Cobalt (~73% of world), copper, coltan'],
+  ['South Africa', 'Platinum (~71%), manganese (~38%), chrome'],
+  ['Guinea', 'Bauxite (~34%), iron ore (Simandou)'],
+  ['Gabon', 'Manganese (~25%)'],
+  ['Zambia', 'Copper, cobalt'],
+  ['Zimbabwe', 'Lithium, platinum, chrome'],
+  ['Nigeria', 'Lithium, gold, tin'],
+  ['Mozambique', 'Graphite'],
+  ['Malawi', 'Rare earths'],
+  ['Morocco', 'Phosphate'],
+  ['Namibia', 'Uranium, lithium, rare earths'],
+];
+
+const FAQ = [
+  ['How does delivery work?', 'After you pay on Paystack you come straight back to a Voxpolis page with a Download button. The PDF downloads to your phone or computer. The link works for 24 hours and up to 5 downloads, so save the file as soon as it arrives.'],
+  ['What format is the book?', `A ${BOOK.pages}-page PDF (about 0.7 MB). It opens in any PDF reader, including your phone’s built-in viewer, Google Drive, Apple Books and Adobe Acrobat. It is in English.`],
+  ['Which payment methods can I use?', 'Paystack accepts debit and credit cards (Visa, Mastercard, Verve), bank transfer and USSD. Cards issued outside Nigeria are charged in naira and converted by your bank, which may add a small fee.'],
+  ['What if the download fails?', `Try again from the same page; your link allows 5 downloads. If the page closed or the link expired, go to “Lost your link?” and enter your email and the Paystack reference from your receipt (it starts with ${BOOK.refPrefix}). You will get a fresh link at once. Still stuck? Write to contact@voxpolis.app.`],
+  ['Will I get updates?', 'This is the 2027 edition, with facts as of 1 January 2027. Voxpolis follows these stories every week at voxpolis.app.'],
+  ['Can I get a refund?', 'If the file does not reach you or does not open, we fix it or refund you. See the refund policy for details.'],
+];
+
+export default async function BookPage() {
+  const s = await getBookSettings();
+  const open = salesAllowed(s) && !!s.file_path;
+  const price = naira(s.price_naira);
+  const usd = s.usd_rate > 0 ? `$${Math.max(1, Math.round(s.price_naira / s.usd_rate))}` : null;
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': ['Book', 'Product'],
+      name: BOOK.title,
+      alternateName: "Who Is Buying Africa's Future?",
+      description: DESC,
+      image: `${SITE_URL}${BOOK.cover}`,
+      url: `${SITE_URL}${BOOK.slug}`,
+      bookFormat: 'https://schema.org/EBook',
+      numberOfPages: BOOK.pages,
+      inLanguage: 'en',
+      datePublished: '2027-01-01',
+      bookEdition: BOOK.edition,
+      author: { '@type': 'Organization', name: 'Voxpolis', url: SITE_URL },
+      publisher: { '@type': 'Organization', name: 'Voxpolis', url: SITE_URL },
+      brand: { '@type': 'Brand', name: 'Voxpolis' },
+      about: ['Critical minerals', 'Africa', 'United States–China relations', 'Mining policy'],
+      offers: {
+        '@type': 'Offer',
+        price: s.price_naira,
+        priceCurrency: 'NGN',
+        availability: open ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+        url: `${SITE_URL}${BOOK.slug}`,
+        seller: { '@type': 'Organization', name: 'Voxpolis' },
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [...ANSWERS.map((x) => [x.q, x.a]), ...FAQ].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Voxpolis', item: SITE_URL },
+        { '@type': 'ListItem', position: 2, name: 'The New Scramble for Africa', item: `${SITE_URL}${BOOK.slug}` },
+      ],
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 flex flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <ArticleChrome countryCode="AFRICA" />
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="bg-[#0f1e3d] text-white">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid lg:grid-cols-[1fr_360px] gap-10 items-start">
+            <div className="space-y-6">
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-[#c99a2e]">A Voxpolis guide · {BOOK.edition}</p>
+              <h1 className="text-4xl sm:text-6xl font-black leading-[1.02] tracking-tight">Who Is Buying Africa&rsquo;s Future?</h1>
+              <p className="text-lg sm:text-2xl text-white/85 font-semibold leading-snug max-w-2xl">
+                A clear guide to the global race for Africa&rsquo;s minerals, and what it means for Africans.
+              </p>
+              <a href="#buy" className="lg:hidden inline-flex w-full sm:w-auto justify-center rounded-xl bg-red-600 hover:bg-red-700 px-6 py-3.5 text-lg font-black shadow-lg">
+                Buy Now · {price}
+              </a>
+              <div className="flex flex-col sm:flex-row gap-5 sm:items-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={BOOK.cover}
+                  alt="Cover of The New Scramble for Africa: Minerals, Money and the Fight Between the US and China"
+                  width={400}
+                  height={565}
+                  className="w-36 sm:w-52 h-auto rounded-md shadow-2xl ring-1 ring-white/10 rotate-[-2deg]"
+                />
+                <ul className="space-y-2 text-[15px] text-white/90">
+                  {['43 pages, current to 1 January 2027', '20 country profiles, 10 minerals explained', 'US, China, EU and Gulf deals in plain English', '4 scenarios to 2030 and a deal checklist', '60 linked sources you can check'].map((t) => (
+                    <li key={t} className="flex gap-2">
+                      <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-red-500" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <a href={BOOK.sampleUrl} className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-bold ring-1 ring-white/20" download>
+                Read the free sample chapter (PDF) ↓
+              </a>
+            </div>
+            <div className="lg:sticky lg:top-24 text-gray-900 scroll-mt-20">
+              <BuyBox open={open} price={price} usd={usd} pages={BOOK.pages} />
+            </div>
+          </div>
+        </section>
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-14 text-[16px] leading-relaxed">
+          {/* What's inside */}
+          <section aria-labelledby="inside" className="space-y-5">
+            <h2 id="inside" className="text-2xl sm:text-3xl font-black">What&rsquo;s inside</h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              {INSIDE.map(([t, d]) => (
+                <div key={t} className="rounded-2xl bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-gray-800 p-5">
+                  <h3 className="font-black text-lg">{t}</h3>
+                  <p className="mt-1 text-gray-600 dark:text-gray-400">{d}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Who it is for */}
+          <section aria-labelledby="for" className="space-y-5">
+            <h2 id="for" className="text-2xl sm:text-3xl font-black">Who it is for</h2>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {FOR.map(([t, d]) => (
+                <div key={t} className="rounded-xl border-t-4 border-red-600 bg-white dark:bg-gray-900 p-4">
+                  <h3 className="font-black">{t}</h3>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{d}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Who holds what */}
+          <section aria-labelledby="holds" className="space-y-4">
+            <h2 id="holds" className="text-2xl sm:text-3xl font-black">Who holds Africa&rsquo;s critical minerals?</h2>
+            <p className="text-gray-700 dark:text-gray-300 max-w-3xl">
+              No single country controls critical minerals: a few states dominate a few materials. Shares are approximate shares of world mine production, based mainly on US Geological Survey data for 2025.
+            </p>
+            <div className="overflow-x-auto rounded-2xl ring-1 ring-gray-200 dark:ring-gray-800">
+              <table className="w-full text-left text-[15px]">
+                <thead className="bg-[#0f1e3d] text-white">
+                  <tr>
+                    <th className="px-4 py-2.5">Country</th>
+                    <th className="px-4 py-2.5">Key minerals</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {HOLDS.map(([c, m], i) => (
+                    <tr key={c} className={i % 2 ? 'bg-gray-50 dark:bg-gray-900/60' : 'bg-white dark:bg-gray-900'}>
+                      <td className="px-4 py-2 font-bold">{c}</td>
+                      <td className="px-4 py-2">{m}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Free answers */}
+          <section aria-labelledby="answers" className="space-y-6">
+            <div>
+              <h2 id="answers" className="text-2xl sm:text-3xl font-black">Quick answers</h2>
+              <p className="mt-1 text-gray-600 dark:text-gray-400">The questions readers ask most, answered from the guide. The full book goes deeper on each.</p>
+            </div>
+            <div className="grid md:grid-cols-2 gap-5">
+              {ANSWERS.map((x) => (
+                <article key={x.q} className="rounded-2xl bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-gray-800 p-5">
+                  <h3 className="text-lg font-black leading-snug">{x.q}</h3>
+                  <p className="mt-2 text-gray-700 dark:text-gray-300">{x.a}</p>
+                  <p className="mt-2 text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-400">More in {x.ch}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* Sample + mid CTA */}
+          <section id="sample" className="scroll-mt-24 rounded-3xl bg-[#0f1e3d] text-white p-6 sm:p-10 grid md:grid-cols-[1fr_auto] gap-6 items-center">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-black">Read before you buy</h2>
+              <p className="mt-2 text-white/80 max-w-2xl">
+                The free sample has the one-page summary, &ldquo;20 numbers to know&rdquo; and the first two chapters: why the race matters now, and who holds what.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <a href={BOOK.sampleUrl} download className="rounded-xl bg-white text-[#0f1e3d] px-5 py-3 font-black text-center">
+                Free sample (PDF)
+              </a>
+              <a href="#buy" className="rounded-xl bg-red-600 hover:bg-red-700 px-5 py-3 font-black text-center">
+                Get the full guide · {price}
+              </a>
+            </div>
+          </section>
+
+          {/* Contents */}
+          <section aria-labelledby="contents" className="space-y-4">
+            <h2 id="contents" className="text-2xl sm:text-3xl font-black">Contents</h2>
+            <ol className="grid md:grid-cols-2 gap-x-8 gap-y-2 list-decimal pl-6 text-gray-800 dark:text-gray-200">
+              {[
+                'Why this race matters now',
+                'Who holds what',
+                'Ten minerals explained',
+                'Country profiles (20 countries)',
+                'The players: China, the US, the EU, the Gulf, India, Russia',
+                'Africa sets new terms: export bans and local processing',
+                'Follow the money: royalties, taxes and offtake',
+                'Railways, ports and corridors: Lobito, TAZARA, Simandou',
+                'Who gains and who loses',
+                'Four scenarios to 2030',
+                'How to judge a mineral deal',
+                'Opportunities for readers',
+                'The 2027 watch calendar',
+              ].map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ol>
+            <p className="text-sm text-gray-600 dark:text-gray-400">Plus: the guide on one page, 20 numbers to know, companies to know, country data table, timeline, glossary and 60 sources.</p>
+          </section>
+
+          {/* FAQ */}
+          <section aria-labelledby="faq" className="space-y-4">
+            <h2 id="faq" className="text-2xl sm:text-3xl font-black">Questions about buying</h2>
+            <div className="divide-y divide-gray-200 dark:divide-gray-800 rounded-2xl bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-gray-800">
+              {FAQ.map(([q, a]) => (
+                <details key={q} className="group p-5">
+                  <summary className="cursor-pointer list-none flex justify-between gap-4 font-black text-lg">
+                    {q}
+                    <span aria-hidden="true" className="text-red-600 group-open:rotate-45 transition-transform">+</span>
+                  </summary>
+                  <p className="mt-2 text-gray-700 dark:text-gray-300">{a}</p>
+                </details>
+              ))}
+            </div>
+            <p className="text-sm">
+              <Link href={`${BOOK.slug}/recover`} className="font-bold text-blue-700 dark:text-blue-400 underline">
+                Lost your download link?
+              </Link>
+            </p>
+          </section>
+
+          {/* Final CTA */}
+          <section className="grid md:grid-cols-[1fr_360px] gap-8 items-center">
+            <div className="space-y-3">
+              <h2 className="text-2xl sm:text-3xl font-black">Understand the race for Africa&rsquo;s minerals in one evening</h2>
+              <p className="text-gray-700 dark:text-gray-300">
+                Forty-three pages of facts, country by country and deal by deal, with the sources to check every claim. Written and checked by the Voxpolis editor. Nothing here is investment or legal advice.
+              </p>
+            </div>
+            <BuyBox id="buy-bottom" open={open} price={price} usd={usd} pages={BOOK.pages} />
+          </section>
+
+          <nav aria-label="Policies" className="flex flex-wrap gap-x-6 gap-y-2 text-sm border-t border-gray-200 dark:border-gray-800 pt-6">
+            <Link href="/refunds" className="underline">Refund policy</Link>
+            <Link href="/privacy" className="underline">Privacy policy</Link>
+            <Link href="/contact" className="underline">Contact</Link>
+          </nav>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}

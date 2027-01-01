@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 /**
- * Paystack checkout for ad bookings. The secret key lives only in Vercel (PAYSTACK_SECRET_KEY);
+ * Paystack checkout (ad bookings and the book store). The secret key lives only in Vercel (PAYSTACK_SECRET_KEY);
  * it is never sent to the browser. Amounts are always taken from the booking saved on the server.
  */
 const API = 'https://api.paystack.co';
@@ -41,6 +41,12 @@ export async function startPayment(opts: { email: string; naira: number; referen
 export async function checkPayment(reference: string): Promise<{ paid: boolean; naira: number }> {
   const data = await call(`/transaction/verify/${encodeURIComponent(reference)}`);
   return { paid: data?.status === 'success', naira: Number(data?.amount || 0) / 100 };
+}
+
+/** Full check of a transaction: status, amount in kobo and currency, straight from Paystack. */
+export async function verifyTransaction(reference: string): Promise<{ status: string; amountKobo: number; currency: string; id: number | null }> {
+  const data = await call(`/transaction/verify/${encodeURIComponent(reference)}`);
+  return { status: String(data?.status || ''), amountKobo: Number(data?.amount || 0), currency: String(data?.currency || ''), id: data?.id ? Number(data.id) : null };
 }
 
 /** True when a webhook really came from Paystack (signed with our secret key). */

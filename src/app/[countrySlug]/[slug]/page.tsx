@@ -7,6 +7,8 @@ import ArticleInteractions from '@/components/article/ArticleInteractions';
 import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
 import AdSpace, { HeaderAd } from '@/components/ads/AdSpace';
+import BookPromo from '@/components/book/BookPromo';
+import { getBookSettings, naira as bookNaira, salesAllowed } from '@/lib/book';
 import ElectionsWidget from '@/components/elections/ElectionsWidget';
 import { AdvertiseCard, AdvertiseStrip } from '@/components/ads/AdvertiseCard';
 import MostRead from '@/components/article/MostRead';
@@ -138,6 +140,9 @@ export default async function ArticlePage({ params }: Props) {
   const url = absoluteUrl(articlePath(a));
   const image = absoluteUrl(shareImage(a));
   const approved = a.review_status === 'approved';
+  const bookSettings = await getBookSettings().catch(() => null);
+  const bookOpen = !!bookSettings && salesAllowed(bookSettings) && !!bookSettings.file_path;
+  const bookPrice = bookSettings ? bookNaira(bookSettings.price_naira) : undefined;
 
   const ld = {
     '@context': 'https://schema.org',
@@ -301,6 +306,9 @@ export default async function ArticlePage({ params }: Props) {
 
               </>
             )}
+
+            {/* The Voxpolis book, as a 300 × 250 box at the end of the story text (our own promo, not an ad unit). */}
+            {approved && bookOpen && <BookPromo price={bookPrice} />}
 
             {(a.sources?.length || a.source_url?.startsWith('http')) && (
               <p className="text-sm text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-4">
