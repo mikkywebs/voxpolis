@@ -70,14 +70,35 @@ export async function GET(req: NextRequest) {
 
   const status = req.nextUrl.searchParams.get('status') || 'pending';
   const attention = status === 'approved' && req.nextUrl.searchParams.get('attention') === '1';
+  const list = req.nextUrl.searchParams.get('list') === '1';
   const { data: rows, error } = await supabaseAdmin
     .from('articles')
     .select(FIELDS)
     .eq('review_status', status)
     .order(status === 'pending' ? 'importance' : 'reviewed_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
-    .limit(status === 'approved' ? 500 : 60);
+    .limit(list ? 1000 : status === 'approved' ? 500 : 60);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  // Newsroom list: every story in the tab, but only what the list shows (searching needs them all, the editor needs the rest).
+  if (list) {
+    const { data: all } = await supabaseAdmin.from('articles').select('review_status');
+    const tally = { pending: 0, approved: 0, archived: 0, rejected: 0 } as Record<string, number>;
+    (all || []).forEach((r: any) => (tally[r.review_status] = (tally[r.review_status] || 0) + 1));
+    return NextResponse.json({
+      editor: auth.name,
+      counts: tally,
+      articles: (rows || []).map((a: any) => {
+        const c = checkStory(a);
+        return {
+          id: a.id, slug: a.slug, title: a.title, dek: a.dek, country_code: a.country_code, original_image_url: a.original_image_url,
+          created_at: a.created_at, reviewed_at: a.reviewed_at, review_status: a.review_status, origin: a.origin,
+          focus_keyword: a.focus_keyword, tags: a.tags, image_credit: a.image_credit, is_featured: a.is_featured,
+          checks: { level: c.level, items: c.items.filter((i) => i.level === 'stop'), confirmed: [] },
+        };
+      }),
+    });
+  }
 
   // Published stories that need attention: anything red or amber, worst first (see checkStory).
   const RANK = { stop: 0, check: 1, ready: 2 } as Record<string, number>;
