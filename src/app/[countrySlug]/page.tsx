@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title: `${title} | ${SITE_NAME}`, description, url: absoluteUrl(path), type: 'website', images: [{ url: DEFAULT_OG_IMAGE, width: 1024, height: 576 }] },
+    openGraph: { title: `${title} | ${SITE_NAME}`, description, url: absoluteUrl(path), type: 'website', images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'Voxpolis' }] },
     twitter: { card: 'summary_large_image', images: [DEFAULT_OG_IMAGE] },
     // Keep a country page out of Google until it lists at least one editor-approved story.
     robots: articles.some((a) => a.review_status === 'approved') ? undefined : { index: false, follow: true },

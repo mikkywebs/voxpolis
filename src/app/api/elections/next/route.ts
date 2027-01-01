@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { daysUntil, formatElectionDate, getElections, getPublicCountries } from '@/lib/elections';
+import { daysUntil, formatElectionDate, getElections } from '@/lib/elections';
 import { publishedRaceSummaries } from '@/lib/election-results';
 
 export const revalidate = 60;
@@ -11,8 +11,7 @@ export const revalidate = 60;
  */
 export async function GET(req: NextRequest) {
   const section = (req.nextUrl.searchParams.get('section') || 'NG').toUpperCase();
-  const [elections, races, countries] = await Promise.all([getElections(), publishedRaceSummaries(60).catch(() => []), getPublicCountries()]);
-  const pages = new Set(countries.map((c) => c.slug));
+  const [elections, races] = await Promise.all([getElections(), publishedRaceSummaries(60).catch(() => [])]);
 
   const recent = (iso: string) => Date.now() - new Date(iso).getTime() < 3 * 86400_000;
   const sectionOf = new Map(elections.map((e) => [e.id, e.section]));
@@ -61,7 +60,7 @@ export async function GET(req: NextRequest) {
     date: formatElectionDate(e),
     days: daysUntil(e.election_date),
     results: slugOf.get(e.id) || null,
-    page: e.country_slug && pages.has(e.country_slug) ? `/elections/${e.country_slug}` : null,
+    page: e.country_slug ? `/elections/${e.country_slug}` : null,
     status: e.date_status || 'confirmed',
   }));
 

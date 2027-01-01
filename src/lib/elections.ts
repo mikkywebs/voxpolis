@@ -95,7 +95,8 @@ export async function getPublicCountries(): Promise<ElectionCountry[]> {
 
 export async function getCountryPage(slug: string): Promise<{ country: ElectionCountry; elections: Election[]; polls: ElectionPoll[] } | null> {
   try {
-    const { data: country } = await supabaseAdmin.from('election_countries').select('*').eq('slug', slug).eq('full_page', true).maybeSingle();
+    // Every country with a published election has a page; full_page marks the fuller, indexed ones.
+    const { data: country } = await supabaseAdmin.from('election_countries').select('*').eq('slug', slug).maybeSingle();
     if (!country) return null;
     const [{ data: elections }, { data: polls }] = await Promise.all([
       supabaseAdmin.from('elections').select('*').eq('country_slug', slug).eq('published', true).order('election_date', { ascending: true, nullsFirst: false }),
