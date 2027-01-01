@@ -203,7 +203,7 @@ export default function BentoFeedLayout({
                   // Homepage side banner (600 × 750 image), computers and large tablets only.
                   <div className="hidden lg:flex items-center justify-center">
                     <div className="w-full max-w-[340px]">
-                      <AdSpace placement="home_side" section={selectedCountry.code} look="rail" fallback={<AdvertiseCard />} />
+                      <AdSpace placement="home_side" section={selectedCountry.code} adsense="sidebar" look="rail" fallback={<AdvertiseCard />} />
                     </div>
                   </div>
                 ) : (
@@ -224,6 +224,7 @@ export default function BentoFeedLayout({
                   <AdSpace
                     placement="home_side"
                     section={selectedCountry.code}
+                    adsense="sidebar"
                     look="rail"
                     wrapClassName="w-full max-w-[360px] mx-auto"
                     fallback={<AdvertiseStrip />}
@@ -327,7 +328,15 @@ export default function BentoFeedLayout({
               )}
 
 
-              {secondaryBlock}
+              {/* Lower banner (replaces "More political news"): a booked banner, otherwise AdSense, otherwise our own house banner. */}
+              <AdSpace
+                placement="feed_banner"
+                section={selectedCountry.code}
+                adsense="leaderboard"
+                look="banner"
+                wrapClassName="pt-8 mt-8 border-t border-gray-200 dark:border-neutral-800"
+                fallback={<AdvertiseBanner />}
+              />
             </div>
           </div>
         )}

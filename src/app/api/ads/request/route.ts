@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { getAdSettings } from '@/lib/ads/store';
-import { ImageGroup, Placement, Section, Share, PLACEMENTS, SECTIONS, imageGroupFor, imageGroupsNeeded, quoteOrder } from '@/lib/ads/pricing';
+import { ImageGroup, Placement, Section, Share, PLACEMENTS, SECTIONS, imageGroupFor, imageGroupsNeeded, isBanner, quoteOrder } from '@/lib/ads/pricing';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'We have received several bookings from you today. We will be in touch.' }, { status: 429 });
 
   // With design, the header banner also gets a phone version, which counts as one more size.
-  const q = quoteOrder(s, spaces, section, share, days, { on: needsDesign, sizes: groups.length + (needsDesign && spaces.includes('header') ? 1 : 0) });
+  const q = quoteOrder(s, spaces, section, share, days, { on: needsDesign, sizes: groups.length + (needsDesign && spaces.some(isBanner) ? 1 : 0) });
   // One short reference for the whole order, e.g. VXA-7K2Q9P.
   const booking_ref = `VXA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
   const common = {
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     ...common,
     placement: l.placement,
     image_url: needsDesign ? null : imgs[imageGroupFor(l.placement, skyscraper)] || null,
-    mobile_image_url: !needsDesign && l.placement === 'header' && ownFile(imgs.phone_banner) ? imgs.phone_banner : null,
+    mobile_image_url: !needsDesign && isBanner(l.placement) && ownFile(imgs.phone_banner) ? imgs.phone_banner : null,
     design_files: i === 0 ? designFiles : [],
     design_fee: i === 0 ? q.designFee : 0,
     price_quoted: l.price + (i === 0 ? q.designFee : 0),

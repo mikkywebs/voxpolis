@@ -14,7 +14,7 @@ import { adsAllowedHere } from '@/components/ads/AdScripts';
  *   4. otherwise nothing at all: no empty box.
  */
 
-type Placement = 'header' | 'home_side' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
+type Placement = 'header' | 'feed_banner' | 'home_side' | 'rail' | 'grid_card' | 'story_inline' | 'story_end';
 type AdsenseLocation = 'sidebar' | 'leaderboard' | 'below_dek' | 'mid_article' | 'below_sources' | 'skyscraper_left' | 'skyscraper_right';
 
 interface PublicAd {
@@ -271,7 +271,7 @@ export default function AdSpace({
   const { ready, ad, ok, house } = useBookedAd(placement, section, isAllowed, pos);
   if (!ready || !ok) return null;
   const wrap = (el: JSX.Element) => (wrapClassName ? <div className={wrapClassName}>{el}</div> : el);
-  if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' || placement === 'home_side' ? 'rail' : placement === 'header' ? 'banner' : 'card')} />);
+  if (ad) return wrap(<NativeAdCard ad={ad} look={look || (placement === 'story_inline' ? 'inline' : placement === 'rail' || placement === 'home_side' ? 'rail' : placement === 'header' || placement === 'feed_banner' ? 'banner' : 'card')} />);
   // Our own "Advertise with us" ad takes its turn in the rotation while this space has free seats.
   if (house && fallback) return wrap(fallback);
   if (adsense && adProviderReady(adsense)) return wrap(<AdSlot slotLocation={adsense} isAllowed={isAllowed} />);

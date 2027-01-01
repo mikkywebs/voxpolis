@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const revalidate = 0;
 
-const PLACES = ['header', 'home_side', 'rail', 'grid_card', 'story_inline', 'story_end'] as const;
+const PLACES = ['header', 'feed_banner', 'home_side', 'rail', 'grid_card', 'story_inline', 'story_end'] as const;
 const SECTIONS = ['ALL', 'NG', 'AFRICA', 'WORLD'] as const;
 
 /** GET /api/ads/serve?placement=story_inline&section=NG&seed=3 → { ad, house } or { ad: null } (then the space shows AdSense or nothing). */

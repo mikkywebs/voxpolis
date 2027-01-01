@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { uploadAdminImage } from '@/lib/upload-image';
 import { NativeAdCard } from '@/components/ads/AdSpace';
-import { AdSettings, PLACEMENTS, imageAdvice, Placement, SECTIONS, Section, daysBetween, naira, placementName, quote, sectionName } from '@/lib/ads/pricing';
+import { AdSettings, PLACEMENTS, imageAdvice, isBanner, Placement, SECTIONS, Section, daysBetween, naira, placementName, quote, sectionName } from '@/lib/ads/pricing';
 
 type Status = 'requested' | 'approved' | 'paused' | 'ended' | 'rejected';
 interface Campaign {
@@ -526,7 +526,7 @@ function Editor({
             </div>
             <p className="text-xs text-gray-500 mt-1">{imageAdvice(x.placement)}</p>
           </div>
-          {x.placement === 'header' && (
+          {isBanner(x.placement) && (
             <div>
               <label className={label}>Phone banner (640 × 200, shown at 320 × 100 on phones)</label>
               <div className="flex flex-wrap gap-2 items-center">
@@ -614,7 +614,7 @@ function Editor({
             <div className={x.placement === 'rail' ? 'w-[300px] max-w-full' : 'w-full'}>
               <NativeAdCard
                 ad={{ id: 'preview', advertiser: x.advertiser_name || 'Advertiser', headline: x.headline, text: x.body_text, cta: x.cta_label || 'Learn more', url: x.target_url || '#', image: x.image_url || null, mobileImage: null, political: x.is_political ? x.political_sponsor || x.advertiser_name : null }}
-                look={x.placement === 'rail' ? 'rail' : x.placement === 'header' ? 'banner' : x.placement === 'story_inline' || x.placement === 'story_end' ? 'inline' : 'card'}
+                look={x.placement === 'rail' ? 'rail' : isBanner(x.placement) ? 'banner' : x.placement === 'story_inline' || x.placement === 'story_end' ? 'inline' : 'card'}
                 preview
               />
               <p className="text-[11px] text-gray-500 mt-1">As it looks in: {placementName(x.placement)}</p>
