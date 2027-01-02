@@ -42,7 +42,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, url });
   } catch (e: any) {
     console.error('book checkout failed', e?.message);
-    await supabaseAdmin.from('book_orders').update({ status: 'failed', note: 'checkout did not open' }).eq('reference', reference);
+    // Keep Paystack's own reason on the order so the editor can see it in /admin/book.
+    await supabaseAdmin.from('book_orders').update({ status: 'failed', note: `checkout did not open: ${String(e?.message || 'unknown').slice(0, 200)}` }).eq('reference', reference);
     return NextResponse.json({ error: 'Could not open the payment page. Please try again in a moment.' }, { status: 502 });
   }
 }
