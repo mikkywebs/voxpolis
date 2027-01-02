@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import ArticleChrome from '@/components/article/ArticleChrome';
 import Footer from '@/components/layout/Footer';
-import { Reminder, ReaderPaywall } from '@/components/book/ReaderPaywall';
+import { BookAnimator, Reminder, ReaderPaywall } from '@/components/book/ReaderPaywall';
 import { BOOK, getBookSettings, naira, salesAllowed } from '@/lib/book';
 import { SITE_URL } from '@/lib/site';
 import { SAMPLE_CHUNKS } from './sample-content';
@@ -21,12 +21,12 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: TITLE, description: DESC, images: [BOOK.shareImage] },
 };
 
-const REMINDERS: Record<string, string> = {
-  summary: 'That was the whole guide in ten points. The full version explains each one, country by country.',
-  numbers: 'Every number here is explained, with sources, in the full guide.',
-  ch1a: 'Prices, deals and rivals are covered in depth for 20 countries.',
-  ch1b: 'Chapter 4 profiles 20 countries, each with what to watch in 2027.',
-  ch2a: 'Next: ten minerals explained, from cobalt to rare earths.',
+const REMINDERS: Record<string, { hook: string; text: string; cta: string }> = {
+  summary: { hook: 'Did you know?', text: 'Each of these ten points has its own chapter, with leaders, deals and data.', cta: 'Unlock the chapters' },
+  numbers: { hook: 'Behind every number', text: 'Who signed the deal, who gained, who lost: the full report tells the story behind each figure.', cta: 'See the full story' },
+  ch1a: { hook: 'Did you know?', text: 'Zambia said no to a US$2 billion aid-for-minerals offer in 2026. Find out why in the Zambia profile.', cta: 'Read the Zambia profile' },
+  ch1b: { hook: '20 countries, one race', text: 'From Kinshasa to Abuja and Conakry: what each government is doing with its minerals, and what to watch in 2027.', cta: 'Get all 20 profiles' },
+  ch2a: { hook: 'Coming up in the full report', text: 'Ten minerals explained, from cobalt to rare earths, and the deal checklist that tells a good contract from a bad one.', cta: 'Keep reading' },
 };
 
 export default async function ReadPage() {
@@ -67,17 +67,18 @@ export default async function ReadPage() {
           </div>
         </header>
 
-        <Reminder p={p} text="Read the first two chapters free, or skip ahead:" />
+        <Reminder p={p} showPrice hook="You are reading the free preview" text="Read the first two chapters free, or skip ahead." cta="Buy Now" />
 
         <article className="vx-book">
           {SAMPLE_CHUNKS.map((c, i) => (
             <div key={c.id}>
               <div dangerouslySetInnerHTML={{ __html: c.html }} className={i ? 'mt-10' : ''} />
-              {REMINDERS[c.id] && <Reminder p={p} text={REMINDERS[c.id]} />}
+              {REMINDERS[c.id] && <Reminder p={p} {...REMINDERS[c.id]} />}
             </div>
           ))}
         </article>
 
+        <BookAnimator />
         <div className="mt-10">
           <ReaderPaywall p={p} />
         </div>

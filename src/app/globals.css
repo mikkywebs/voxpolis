@@ -89,3 +89,13 @@ body {
 .dark .vx-book td { border-color: #374151; }
 .vx-book .tablewrap { overflow-x: auto; }
 @media (max-width: 480px) { .vx-book .stat .v { font-size: 21px; } .vx-book .stat .l { font-size: 13px; } .vx-book { font-size: 17px; } }
+/* Report-style motion for the free chapters (only once JS has started, so content never stays hidden) */
+.vx-anim .vx-book .stat, .vx-anim .vx-book figure, .vx-anim .vx-book .box, .vx-anim .vx-reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease-out, transform .7s ease-out; }
+.vx-anim .vx-book .vx-in, .vx-anim .vx-reveal.vx-in { opacity: 1; transform: none; }
+.vx-book figure rect { transform-box: fill-box; transform-origin: left center; }
+.vx-anim .vx-book figure rect { transform: scaleX(0); transition: transform 1.3s cubic-bezier(.2,.7,.2,1); }
+.vx-anim .vx-book figure[class~="vx-in"] rect { transform: scaleX(1); }
+.vx-book figure svg rect[height="10"], .vx-book figure svg rect[height="57"], .vx-book figure svg rect[height="105"], .vx-book figure svg rect[height="150"] { transform-origin: center bottom; }
+.vx-anim .vx-book figure svg rect[height="10"], .vx-anim .vx-book figure svg rect[height="57"], .vx-anim .vx-book figure svg rect[height="105"], .vx-anim .vx-book figure svg rect[height="150"] { transform: scaleY(0); }
+.vx-anim .vx-book figure.vx-in svg rect { transform: none; }
+@media (prefers-reduced-motion: reduce) { .vx-anim .vx-book .stat, .vx-anim .vx-book figure, .vx-anim .vx-book .box, .vx-anim .vx-reveal, .vx-anim .vx-book figure rect { opacity: 1 !important; transform: none !important; } }
