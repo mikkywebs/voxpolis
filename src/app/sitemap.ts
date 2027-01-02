@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE_URL, changeFrequency: 'hourly', priority: 1 },
     { url: `${SITE_URL}/elections`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE_URL}/africa-minerals`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}/africa-minerals/read`, changeFrequency: 'monthly', priority: 0.7 },
     ...['about', 'contact', 'advertise', 'corrections', 'privacy', 'terms', 'refunds'].map((p) => ({
       url: `${SITE_URL}/${p}`,
       changeFrequency: 'monthly' as const,

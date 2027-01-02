@@ -143,6 +143,7 @@ export default async function ArticlePage({ params }: Props) {
   const bookSettings = await getBookSettings().catch(() => null);
   const bookOpen = !!bookSettings && salesAllowed(bookSettings) && !!bookSettings.file_path;
   const bookPrice = bookSettings ? bookNaira(bookSettings.price_naira) : undefined;
+  const bookUsd = bookSettings && bookSettings.usd_rate > 0 ? `$${Math.max(1, Math.round(bookSettings.price_naira / bookSettings.usd_rate))}` : null;
 
   const ld = {
     '@context': 'https://schema.org',
@@ -308,7 +309,7 @@ export default async function ArticlePage({ params }: Props) {
             )}
 
             {/* The Voxpolis book, as a 300 × 250 box at the end of the story text (our own promo, not an ad unit). */}
-            {approved && bookOpen && <BookPromo price={bookPrice} />}
+            {approved && bookOpen && <BookPromo ngn={bookPrice} usd={bookUsd} />}
 
             {(a.sources?.length || a.source_url?.startsWith('http')) && (
               <p className="text-sm text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-4">

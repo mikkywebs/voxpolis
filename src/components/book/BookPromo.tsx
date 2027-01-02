@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { BOOK } from '@/lib/book/constants';
+import BookPrice from './BookPrice';
 
 /**
  * Voxpolis's own promo for the book: a 300 × 250 box inside stories, and a compact card for side columns.
  * Labelled "From Voxpolis" (not "Advertisement") and placed away from ad units.
  */
-export default function BookPromo({ price, variant = 'box' }: { price?: string; variant?: 'box' | 'rail' }) {
+export default function BookPromo({ ngn, usd = null, variant = 'box' }: { ngn?: string; usd?: string | null; variant?: 'box' | 'rail' }) {
   if (variant === 'rail')
     return (
       <Link href={BOOK.slug} className="group block rounded-2xl bg-[#0f1e3d] text-white p-4 ring-1 ring-white/10 shadow-md font-sans">
@@ -42,7 +43,7 @@ export default function BookPromo({ price, variant = 'box' }: { price?: string; 
           </span>
           <span className="mt-auto flex items-center gap-2">
             <span className="flex-1 rounded-lg bg-white/15 px-2 py-2 text-center text-[12px] font-black">Free sample</span>
-            <span className="flex-1 rounded-lg bg-red-600 px-2 py-2 text-center text-[12px] font-black">{price ? `Get it · ${price}` : 'Get the guide'}</span>
+            <span className="flex-1 rounded-lg bg-red-600 px-2 py-2 text-center text-[12px] font-black">{ngn ? <>Get it · <BookPrice ngn={ngn} usd={usd} /></> : 'Get the guide'}</span>
           </span>
         </Link>
       </div>
