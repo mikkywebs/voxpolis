@@ -8,6 +8,8 @@ import AlertsPrompt from '@/components/push/AlertsPrompt';
 import AdSlot from '@/components/article/AdSlot';
 import AdSpace, { HeaderAd } from '@/components/ads/AdSpace';
 import BookPromo from '@/components/book/BookPromo';
+import BookInline from '@/components/book/BookInline';
+import { isMineralStory } from '@/lib/book/topics';
 import { getBookSettings, naira as bookNaira, salesAllowed } from '@/lib/book';
 import ElectionsWidget from '@/components/elections/ElectionsWidget';
 import { AdvertiseCard, AdvertiseStrip } from '@/components/ads/AdvertiseCard';
@@ -248,7 +250,12 @@ export default async function ArticlePage({ params }: Props) {
             {approved && <AlertsPrompt section={a.country_code} />}
 
             {a.sections && a.sections.length + (a.lead ? 1 : 0) > 0 ? (
-              <StoryBody a={a} adsAllowed={approved} readAlso={readAlso} />
+              <StoryBody
+                a={a}
+                adsAllowed={approved}
+                readAlso={readAlso}
+                afterEarlySection={approved && bookOpen && isMineralStory(a) ? <BookInline /> : undefined}
+              />
             ) : (
               <>
             {keyPoints.length > 0 && (
