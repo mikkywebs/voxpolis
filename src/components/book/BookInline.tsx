@@ -10,7 +10,7 @@ export default function BookInline() {
     <aside aria-label="From Voxpolis: The New Scramble for Africa" className="not-prose font-sans my-2 overflow-hidden rounded-2xl border border-[#c99a2e]/40 bg-[#0f1e3d] text-white shadow-md">
       <div className="flex gap-4 p-4 sm:p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={BOOK.coverSmall} alt="" width={72} height={102} loading="lazy" className="hidden min-[400px]:block w-[72px] h-auto self-start rounded shadow-lg rotate-[-3deg] shrink-0" />
+        <img src={BOOK.coverSmall} alt="" width={72} height={102} loading="lazy" className="hidden min-[400px]:block w-[72px] h-auto self-start rounded shadow-lg ring-1 ring-[#c99a2e]/60 rotate-[-3deg] shrink-0" />
         <div className="min-w-0">
           <span className="block text-[10.5px] font-black uppercase tracking-[0.2em] text-[#c99a2e]">Go deeper · From Voxpolis</span>
           <span className="mt-1.5 block text-[18px] sm:text-[20px] font-black leading-snug">
