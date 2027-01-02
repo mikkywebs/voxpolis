@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import AdSlot from '@/components/article/AdSlot';
 import AdSpace from '@/components/ads/AdSpace';
 import { ArticleData } from '@/lib/news';
@@ -64,7 +64,18 @@ function ReadAlsoBox({ item }: { item: ReadAlsoItem }) {
   );
 }
 
-export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: ArticleData; adsAllowed: boolean; readAlso?: ReadAlsoItem[] }) {
+export default function StoryBody({
+  a,
+  adsAllowed,
+  readAlso = [],
+  afterEarlySection,
+}: {
+  a: ArticleData;
+  adsAllowed: boolean;
+  readAlso?: ReadAlsoItem[];
+  /** Optional block (e.g. the book card) shown at the end of the first section that does not end next to an ad or "Read also" box. */
+  afterEarlySection?: ReactNode;
+}) {
   const lead = paras(a.lead);
   const sections = (a.sections || []).filter((s) => s.paragraphs?.length);
   const keyPoints = (a.key_points || []).filter(Boolean);
@@ -105,6 +116,19 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
   }
   // Very short stories: still one link, after the middle paragraph.
   if (!raAt.size && readAlso.length && N) raAt.set(order[Math.floor(N / 2)], readAlso[0]);
+
+  // Where the optional block goes: end of an early section (never the last), not right after an ad or "Read also".
+  let earlyAt = -1;
+  if (afterEarlySection) {
+    for (let i = 0; i < sections.length - 1; i++) {
+      const key = `s${i}-${sections[i].paragraphs.length - 1}`;
+      const idx = order.indexOf(key);
+      if (!adIdx.includes(idx) && !raAt.has(key)) {
+        earlyAt = i;
+        break;
+      }
+    }
+  }
 
   const adAfter = (key: string) =>
     adAt.has(key) ? (
@@ -204,6 +228,7 @@ export default function StoryBody({ a, adsAllowed, readAlso = [] }: { a: Article
                 ))}
               </div>
             </section>
+            {i === earlyAt && afterEarlySection}
           </div>
         );
       })}
