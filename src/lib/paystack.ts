@@ -6,15 +6,24 @@ import crypto from 'crypto';
  */
 const API = 'https://api.paystack.co';
 
+/** The secret key with stray spaces, line breaks or quote marks from copy and paste removed. */
+function secretKey() {
+  return (process.env.PAYSTACK_SECRET_KEY || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+}
+
 export function paystackReady() {
-  return !!process.env.PAYSTACK_SECRET_KEY;
+  return !!secretKey();
 }
 
 async function call(path: string, init?: RequestInit) {
+  const key = secretKey();
+  // Clear reasons for the two most common set-up mistakes (only the key type is named, never the key).
+  if (key.startsWith('pk_')) throw new Error('Public key saved in Vercel instead of the secret key (sk_live_...)');
+  if (!key.startsWith('sk_')) throw new Error('PAYSTACK_SECRET_KEY does not look like a Paystack secret key (should start sk_live_)');
   const res = await fetch(`${API}${path}`, {
     ...init,
     cache: 'no-store',
-    headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, 'Content-Type': 'application/json', ...(init?.headers || {}) },
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(init?.headers || {}) },
   });
   const d = await res.json().catch(() => ({}));
   if (!res.ok || d?.status === false) throw new Error(d?.message || `Paystack error ${res.status}`);
@@ -51,7 +60,7 @@ export async function verifyTransaction(reference: string): Promise<{ status: st
 
 /** True when a webhook really came from Paystack (signed with our secret key). */
 export function webhookIsGenuine(rawBody: string, signature: string | null) {
-  const key = process.env.PAYSTACK_SECRET_KEY;
+  const key = secretKey();
   if (!key || !signature) return false;
   const expected = crypto.createHmac('sha512', key).update(rawBody).digest('hex');
   try {
