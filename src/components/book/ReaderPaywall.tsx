@@ -6,22 +6,48 @@ import { priceLabel, useBookPrice } from './useBookPrice';
 
 type P = { open: boolean; ngn: string; usd: string | null; pages: number };
 
-/** Bold reminder placed between sections of the free chapters. */
-export function Reminder({ p, text }: { p: P; text: string }) {
+/** Bold reminder placed between sections. Only the first one (showPrice) names the price. */
+export function Reminder({ p, hook, text, cta, showPrice = false }: { p: P; hook: string; text: string; cta: string; showPrice?: boolean }) {
   const price = priceLabel(useBookPrice(p));
   return (
-    <aside className="not-prose my-10 rounded-2xl bg-[#0f1e3d] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 font-sans shadow-lg">
+    <aside className="not-prose my-10 rounded-2xl bg-[#0f1e3d] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 font-sans shadow-lg vx-reveal">
       <div className="flex-1">
-        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#c99a2e]">You are reading the free preview</p>
+        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#c99a2e]">{hook}</p>
         <p className="mt-1 text-lg sm:text-xl font-black leading-snug">
-          {text} <span className="text-[#c99a2e]">Get the full research for {price}.</span>
+          {text}
+          {showPrice && <span className="text-[#c99a2e]"> Get the full research for {price}.</span>}
         </p>
       </div>
       <a href="#get-the-book" className="shrink-0 rounded-xl bg-red-600 hover:bg-red-700 px-5 py-3 text-center text-base font-black">
-        Buy Now · {price}
+        {cta} →
       </a>
     </aside>
   );
+}
+
+/** Animates the report's stat cards, boxes and charts as they scroll into view. */
+export function BookAnimator() {
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll('.vx-book .stat, .vx-book figure, .vx-book .box, .vx-reveal'));
+    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      els.forEach((e) => e.classList.add('vx-in'));
+      return;
+    }
+    document.documentElement.classList.add('vx-anim');
+    const io = new IntersectionObserver(
+      (list) =>
+        list.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('vx-in');
+            io.unobserve(e.target);
+          }
+        }),
+      { threshold: 0.2 },
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
+  return null;
 }
 
 /** Sticky bar that appears once the reader scrolls, plus a pop-up with the buy box when they reach the end of the free chapters. */
@@ -111,11 +137,11 @@ export function ReaderPaywall({ p }: { p: P }) {
       <div className={`fixed inset-x-0 bottom-0 z-40 transition-transform duration-300 ${bar && !modal ? 'translate-y-0' : 'translate-y-full'}`}>
         <div className="mx-auto max-w-3xl m-2 sm:mb-4 rounded-2xl bg-[#0f1e3d] text-white shadow-2xl ring-1 ring-white/10 px-4 py-3 flex items-center gap-3 font-sans">
           <p className="flex-1 text-sm sm:text-base leading-tight">
-            <strong className="font-black">Full research guide: {p.pages} pages</strong>
-            <span className="hidden sm:inline text-white/75"> · instant PDF download</span>
+            <strong className="font-black">Enjoying it? The full report has {p.pages} pages.</strong>
+            <span className="hidden sm:inline text-white/75"> · 20 countries · instant PDF</span>
           </p>
           <button onClick={() => setModal(true)} className="shrink-0 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2.5 text-sm sm:text-base font-black">
-            Get it for {price}
+            Keep reading
           </button>
         </div>
       </div>
