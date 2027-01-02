@@ -50,3 +50,42 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .vx-step-in, .vx-step-back, .vx-shine { animation: none; }
 }
+
+/* Free chapters of the Voxpolis book, read on the site (/africa-minerals/read) */
+.vx-book { font-family: Georgia, 'Times New Roman', serif; font-size: 18px; line-height: 1.7; color: #1f2430; }
+.dark .vx-book { color: #e5e7eb; }
+.vx-book p { margin: 0 0 1em; }
+.vx-book .kicker { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; color: #c8102e; margin-bottom: .4em; }
+.vx-book h1.ch { font-family: ui-sans-serif, system-ui, sans-serif; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; font-weight: 900; color: #0f1e3d; margin: 0 0 .5em; }
+.dark .vx-book h1.ch, .dark .vx-book h2 { color: #fff; }
+.vx-book .standfirst { font-size: 21px; line-height: 1.5; color: #3b4252; border-bottom: 1px solid #e5e7eb; padding-bottom: 1em; margin-bottom: 1.2em; }
+.dark .vx-book .standfirst { color: #cbd5e1; border-color: #374151; }
+.vx-book h2 { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 22px; font-weight: 800; color: #0f1e3d; margin: 1.6em 0 .5em; }
+.vx-book h3 { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 18px; font-weight: 800; margin: 1.2em 0 .3em; }
+.vx-book ul, .vx-book ol { padding-left: 1.4em; margin: 0 0 1em; }
+.vx-book ul { list-style: disc; } .vx-book ol { list-style: decimal; }
+.vx-book li { margin-bottom: .45em; }
+.vx-book .box { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 16px; background: #f3f1ec; border-left: 4px solid #c99a2e; padding: 16px 20px; margin: 1.4em 0; border-radius: 0 12px 12px 0; }
+.vx-book .box.red { border-left-color: #c8102e; background: #fbf0f1; }
+.vx-book .box.navy { background: #0f1e3d; color: #fff; }
+.vx-book .box .t { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #0f6e6e; margin-bottom: .4em; }
+.vx-book .box.navy .t { color: #c99a2e; } .vx-book .box.red .t { color: #c8102e; }
+.dark .vx-book .box:not(.navy) { background: #1f2937; }
+.vx-book .box p:last-child { margin-bottom: 0; }
+.vx-book .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 1em 0; font-family: ui-sans-serif, system-ui, sans-serif; }
+.vx-book .stat { background: #fff; border: 1px solid #e5e7eb; border-top: 4px solid #c8102e; border-radius: 10px; padding: 12px 14px; }
+.dark .vx-book .stat { background: #111827; border-color: #374151; }
+.vx-book .stat .v { font-size: 26px; font-weight: 900; color: #0f1e3d; line-height: 1.1; }
+.dark .vx-book .stat .v { color: #fff; }
+.vx-book .stat .l { font-size: 14px; color: #5b6270; margin-top: 4px; line-height: 1.35; }
+.vx-book figure { margin: 1.4em 0; } .vx-book figure svg { max-width: 100%; height: auto; }
+.dark .vx-book figure svg text { fill: #e5e7eb; }
+.vx-book .fig-title { font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 800; font-size: 16px; color: #0f1e3d; margin-bottom: 6px; }
+.dark .vx-book .fig-title { color: #fff; }
+.vx-book figcaption, .vx-book .small { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; color: #6b7280; }
+.vx-book table { width: 100%; border-collapse: collapse; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 15px; margin: 1em 0 1.5em; }
+.vx-book thead th { background: #0f1e3d; color: #fff; text-align: left; padding: 8px 10px; }
+.vx-book td { border-bottom: 1px solid #e5e7eb; padding: 8px 10px; vertical-align: top; }
+.dark .vx-book td { border-color: #374151; }
+.vx-book .tablewrap { overflow-x: auto; }
+@media (max-width: 480px) { .vx-book .stat .v { font-size: 21px; } .vx-book .stat .l { font-size: 13px; } .vx-book { font-size: 17px; } }

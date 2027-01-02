@@ -7,7 +7,7 @@ export const BOOK = {
   pages: 43,
   edition: '2027 Edition',
   factsAsOf: '1 January 2027',
-  sampleUrl: '/books/new-scramble-for-africa-free-sample.pdf',
+  sampleUrl: '/africa-minerals/read',
   cover: '/books/new-scramble-for-africa-cover.webp',
   coverSmall: '/books/new-scramble-for-africa-cover-sm.webp',
   shareImage: '/books/new-scramble-for-africa-share.png',

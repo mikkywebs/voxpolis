@@ -3,6 +3,7 @@ import Link from 'next/link';
 import ArticleChrome from '@/components/article/ArticleChrome';
 import Footer from '@/components/layout/Footer';
 import BuyBox from '@/components/book/BuyBox';
+import BookPrice from '@/components/book/BookPrice';
 import { BOOK, getBookSettings, naira, salesAllowed } from '@/lib/book';
 import { SITE_URL } from '@/lib/site';
 
@@ -199,7 +200,7 @@ export default async function BookPage() {
                 A clear guide to the global race for Africa&rsquo;s minerals, and what it means for Africans.
               </p>
               <a href="#buy" className="lg:hidden inline-flex w-full sm:w-auto justify-center rounded-xl bg-red-600 hover:bg-red-700 px-6 py-3.5 text-lg font-black shadow-lg">
-                Buy Now · {price}
+                Buy Now
               </a>
               <div className="flex flex-col sm:flex-row gap-5 sm:items-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -210,21 +211,21 @@ export default async function BookPage() {
                   height={565}
                   className="w-36 sm:w-52 h-auto rounded-md shadow-2xl ring-1 ring-white/10 rotate-[-2deg]"
                 />
-                <ul className="space-y-2 text-[15px] text-white/90">
+                <ul className="space-y-2 lg:space-y-3.5 text-[15px] lg:text-xl lg:font-semibold text-white/90">
                   {['43 pages, current to 1 January 2027', '20 country profiles, 10 minerals explained', 'US, China, EU and Gulf deals in plain English', '4 scenarios to 2030 and a deal checklist', '60 linked sources you can check'].map((t) => (
                     <li key={t} className="flex gap-2">
-                      <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-red-500" />
+                      <span aria-hidden="true" className="mt-2 lg:mt-2.5 h-2 w-2 lg:h-2.5 lg:w-2.5 shrink-0 rounded-full bg-red-500" />
                       {t}
                     </li>
                   ))}
                 </ul>
               </div>
-              <a href={BOOK.sampleUrl} className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-bold ring-1 ring-white/20" download>
-                Read the free sample chapter (PDF) ↓
-              </a>
+              <Link href={BOOK.sampleUrl} className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm lg:text-base font-bold ring-1 ring-white/20">
+                Read the first two chapters free →
+              </Link>
             </div>
             <div className="lg:sticky lg:top-24 text-gray-900 scroll-mt-20">
-              <BuyBox open={open} price={price} usd={usd} pages={BOOK.pages} />
+              <BuyBox open={open} ngn={price} usd={usd} pages={BOOK.pages} />
             </div>
           </div>
         </section>
@@ -304,15 +305,15 @@ export default async function BookPage() {
             <div>
               <h2 className="text-2xl sm:text-3xl font-black">Read before you buy</h2>
               <p className="mt-2 text-white/80 max-w-2xl">
-                The free sample has the one-page summary, &ldquo;20 numbers to know&rdquo; and the first two chapters: why the race matters now, and who holds what.
+                The free chapters, readable right here on Voxpolis, include the one-page summary, &ldquo;20 numbers to know&rdquo; and the first two chapters: why the race matters now, and who holds what.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
-              <a href={BOOK.sampleUrl} download className="rounded-xl bg-white text-[#0f1e3d] px-5 py-3 font-black text-center">
-                Free sample (PDF)
-              </a>
+              <Link href={BOOK.sampleUrl} className="rounded-xl bg-white text-[#0f1e3d] px-5 py-3 font-black text-center">
+                Read free chapters
+              </Link>
               <a href="#buy" className="rounded-xl bg-red-600 hover:bg-red-700 px-5 py-3 font-black text-center">
-                Get the full guide · {price}
+                Get the full guide · <BookPrice ngn={price} usd={usd} />
               </a>
             </div>
           </section>
@@ -371,7 +372,7 @@ export default async function BookPage() {
                 Forty-three pages of facts, country by country and deal by deal, with the sources to check every claim. Written and checked by the Voxpolis editor. Nothing here is investment or legal advice.
               </p>
             </div>
-            <BuyBox id="buy-bottom" open={open} price={price} usd={usd} pages={BOOK.pages} />
+            <BuyBox id="buy-bottom" open={open} ngn={price} usd={usd} pages={BOOK.pages} />
           </section>
 
           <nav aria-label="Policies" className="flex flex-wrap gap-x-6 gap-y-2 text-sm border-t border-gray-200 dark:border-gray-800 pt-6">

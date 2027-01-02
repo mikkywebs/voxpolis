@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useBookPrice } from './useBookPrice';
 
-/** Email + Buy Now. The server sets the price and opens Paystack. */
-export default function BuyBox({ open, price, usd, pages, id = 'buy' }: { open: boolean; price: string; usd: string | null; pages: number; id?: string }) {
+/** Email + Buy Now. The server sets the price and opens Paystack (charged in naira). */
+export default function BuyBox({ open: open0, ngn, usd, pages, id = 'buy', compact = false }: { open: boolean; ngn: string; usd: string | null; pages: number; id?: string; compact?: boolean }) {
+  const p = useBookPrice({ open: open0, ngn, usd });
+  const open = p.open;
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const abroad = p.local === 'usd' && !!p.usd;
 
   async function buy(e: React.FormEvent) {
     e.preventDefault();
@@ -25,12 +29,16 @@ export default function BuyBox({ open, price, usd, pages, id = 'buy' }: { open: 
   }
 
   return (
-    <form id={id} onSubmit={buy} className="scroll-mt-24 rounded-2xl bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-gray-800 shadow-xl p-5 sm:p-6 space-y-3 font-sans">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-3xl font-black text-gray-900 dark:text-white">{price}</span>
-        {usd && <span className="text-sm font-semibold text-gray-500">about {usd}</span>}
+    <form id={id} onSubmit={buy} className={`scroll-mt-24 rounded-2xl bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-gray-800 shadow-xl ${compact ? 'p-4' : 'p-5 sm:p-6'} space-y-3 font-sans text-gray-900 dark:text-white`}>
+      <div>
+        <span className="text-4xl font-black">{abroad ? p.usd : p.ngn}</span>
+        {abroad ? (
+          <span className="block text-sm font-semibold text-gray-500 mt-0.5">Charged as {p.ngn}; your bank converts it</span>
+        ) : (
+          p.usd && p.local === null && <span className="block text-sm font-semibold text-gray-500 mt-0.5">about {p.usd}</span>
+        )}
       </div>
-      <p className="text-sm text-gray-600 dark:text-gray-400">{pages}-page PDF · instant download · facts as of 1 January 2027</p>
+      {!compact && <p className="text-sm text-gray-600 dark:text-gray-400">{pages}-page PDF · instant download · facts as of 1 January 2027</p>}
       <label className="block">
         <span className="text-sm font-bold text-gray-800 dark:text-gray-200">Your email</span>
         <input
@@ -54,7 +62,7 @@ export default function BuyBox({ open, price, usd, pages, id = 'buy' }: { open: 
       </button>
       {err && <p className="text-sm font-semibold text-red-700 dark:text-red-400">{err}</p>}
       <p className="text-xs text-gray-500 leading-relaxed">
-        Secure payment by Paystack: card, bank transfer or USSD. Cards from any country are charged in naira; your bank converts the amount. Your receipt goes to this email.
+        <strong className="text-gray-700 dark:text-gray-300">Secure payment by Paystack:</strong> Visa, Mastercard, Verve, bank transfer or USSD. Cards from any country work. The PDF downloads straight after payment.
       </p>
     </form>
   );
