@@ -114,13 +114,15 @@ export function ReaderPaywall({ p }: { p: P }) {
             <ul className="space-y-1.5 text-gray-800 dark:text-gray-200">
               {[
                 'Ten minerals explained: cobalt, copper, lithium, graphite, rare earths and more',
+                '150 years of history: Berlin 1884, nationalisation, the debt years, China’s arrival',
+                'Leader-by-leader records, from Mobutu and Kaunda to Tinubu, Mahama and the Sahel juntas',
                 '20 country profiles, each with what to watch in 2027',
                 'What China, the US, the EU and the Gulf offer, and what they want',
                 'Export bans, state stakes and local processing: what works and what fails',
                 'Follow the money: royalties, taxes and where value leaks',
                 'Lobito, TAZARA and Simandou: the fight over routes to the sea',
                 'Four scenarios to 2030 and a ten-question deal checklist',
-                '2027 watch calendar, companies to know, glossary and 60 sources',
+                '2027 watch calendar, companies to know, glossary and 87 sources',
               ].map((t) => (
                 <li key={t} className="flex gap-2">
                   <span aria-hidden="true" className="text-red-600 font-black">✓</span>
@@ -155,7 +157,7 @@ export function ReaderPaywall({ p }: { p: P }) {
                 <p className="text-[11px] font-black uppercase tracking-[0.2em] text-red-600">Want to keep reading?</p>
                 <p className="text-xl font-black leading-snug text-[#0f1e3d] dark:text-white">Get the full research for {price}</p>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                  <strong>{p.pages}-page PDF</strong>, instant download, 20 country profiles and 60 sources.
+                  <strong>{p.pages}-page PDF</strong>, instant download, leaders' records, 20 country profiles and 87 sources.
                 </p>
               </div>
               <button onClick={() => setModal(false)} aria-label="Close" className="shrink-0 rounded-full w-9 h-9 bg-gray-200 dark:bg-gray-800 text-lg font-black">

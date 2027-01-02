@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 const TITLE = 'The New Scramble for Africa: US, China and Critical Minerals (PDF)';
 const DESC =
-  "Who is buying Africa's minerals? A 43-page 2027 guide to cobalt, copper, lithium and rare earths, the US-China rivalry, export bans, country profiles and deals.";
+  "Who is buying Africa's minerals? A 118-page 2027 report on cobalt, copper, lithium and rare earths: the US-China rivalry, history, leaders' records, export bans, country profiles and deals.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -40,11 +40,13 @@ export const metadata: Metadata = {
 };
 
 const INSIDE = [
+  ['150 years of history, from Berlin to Beijing', 'Gold empires, the 1884 Berlin Conference, independence-era nationalisations, the debt years and China’s minerals-for-infrastructure deals, with flowcharts.'],
+  ['What each leader did with the mines', 'Mobutu to Tshisekedi, Kaunda to Hichilema, Magufuli’s US$190 billion tax bill, Mugabe’s diamonds, Guinea’s generals, the Sahel juntas, Nigeria from Obasanjo to Tinubu, and Ghana’s GoldBod.'],
   ['Which African countries hold which minerals', 'Cobalt, copper, lithium, manganese, graphite, rare earths, platinum, bauxite, uranium and gold, with Africa’s share of world supply.'],
   ['Major deals involving the US, China, Europe and the Gulf', 'The DRC–US partnership, the Orion–Glencore deal, China’s zero tariffs, the EU’s strategic projects and the UAE’s copper bets.'],
   ['Country profiles, and who gains and who loses', '20 countries from the DR Congo, Zambia and Zimbabwe to Nigeria, Guinea, Ghana, Namibia, Malawi and Angola, each with what to watch in 2027.'],
   ['Scenarios for 2027 to 2030', 'Four ways the race could go, with the signs to watch for each.'],
-  ['A chart, tables, a timeline, a deal checklist and sources', 'A ten-question checklist to judge any mineral deal, a 2027 watch calendar, companies to know, a glossary and 60 linked sources.'],
+  ['A chart, tables, a timeline, a deal checklist and sources', 'A ten-question checklist to judge any mineral deal, a 2027 watch calendar, companies to know, a glossary and ${BOOK.sources} linked sources.'],
 ];
 
 const FOR = [
@@ -130,7 +132,7 @@ const HOLDS = [
 
 const FAQ = [
   ['How does delivery work?', 'After you pay on Paystack you come straight back to a Voxpolis page with a Download button. The PDF downloads to your phone or computer. The link works for 24 hours and up to 5 downloads, so save the file as soon as it arrives.'],
-  ['What format is the book?', `A ${BOOK.pages}-page PDF (about 0.7 MB). It opens in any PDF reader, including your phone’s built-in viewer, Google Drive, Apple Books and Adobe Acrobat. It is in English.`],
+  ['What format is the book?', `A ${BOOK.pages}-page PDF (about 1.5 MB). It opens in any PDF reader, including your phone’s built-in viewer, Google Drive, Apple Books and Adobe Acrobat. It is in English.`],
   ['Which payment methods can I use?', 'Paystack accepts debit and credit cards (Visa, Mastercard, Verve), bank transfer and USSD. Cards issued outside Nigeria are charged in naira and converted by your bank, which may add a small fee.'],
   ['What if the download fails?', `Try again from the same page; your link allows 5 downloads. If the page closed or the link expired, go to “Lost your link?” and enter your email and the Paystack reference from your receipt (it starts with ${BOOK.refPrefix}). You will get a fresh link at once. Still stuck? Write to contact@voxpolis.app.`],
   ['Will I get updates?', 'This is the 2027 edition, with facts as of 1 January 2027. Voxpolis follows these stories every week at voxpolis.app.'],
@@ -140,10 +142,11 @@ const FAQ = [
 
 const BULLETS = [
   `${BOOK.pages} pages, current to 1 January 2027`,
-  '20 country profiles, 10 minerals explained',
+  'History and leaders’ records since 1960',
+  '20 country profiles, 10-mineral data book',
   'US, China, EU and Gulf deals in plain English',
   '4 scenarios to 2030 and a deal checklist',
-  '60 linked sources you can check',
+  `${BOOK.sources} linked sources you can check`,
 ];
 
 const DID_YOU_KNOW = [
@@ -176,7 +179,15 @@ const CONTENTS = [
   'Why this race matters now',
   'Who holds what',
   'Ten minerals explained',
+  'Before the scramble: Africa’s mineral past',
+  'Independence, nationalisation and the debt years',
+  'China arrives: minerals for infrastructure',
+  'Who ruled when, 1960–2026 (chart)',
+  'Leaders’ records: DR Congo, Zambia, Tanzania, Zimbabwe, Southern Africa, Nigeria, Ghana, Guinea, the Sahel',
+  'The scorecard: what the records teach',
   'Country profiles (20 countries)',
+  'Special report: Nigeria’s mineral map',
+  'Case files: Kamoa-Kakula, Mopani, Balama, Nasarawa',
   'The players: China, the US, the EU, the Gulf, India, Russia',
   'Africa sets new terms: export bans and local processing',
   'Follow the money: royalties, taxes and offtake',
@@ -186,6 +197,7 @@ const CONTENTS = [
   'How to judge a mineral deal',
   'Opportunities for readers',
   'The 2027 watch calendar',
+  'Data book: ten minerals in charts',
 ];
 
 export default async function BookPage() {

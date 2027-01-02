@@ -15,7 +15,7 @@ export default function BookPromo({ variant = 'box' }: { ngn?: string; usd?: str
           <img src={BOOK.coverSmall} alt="" width={64} height={90} className="w-16 h-auto rounded shadow-lg shrink-0" loading="lazy" />
           <span>
             <span className="block font-black leading-tight">Who is buying Africa&rsquo;s future?</span>
-            <span className="block mt-1 text-xs text-white/75">The US, China and the race for Africa&rsquo;s minerals. 43-page guide.</span>
+            <span className="block mt-1 text-xs text-white/75">The US, China and the race for Africa&rsquo;s minerals. {BOOK.pages}-page report.</span>
           </span>
         </span>
         <span className="mt-3 flex items-center justify-between rounded-lg bg-red-600 group-hover:bg-red-700 px-3 py-2 text-sm font-black">
